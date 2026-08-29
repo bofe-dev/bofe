@@ -1,0 +1,23 @@
+[package]
+name = "bofe-api"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-graphql = { workspace = true, features = [
+    "apollo_persisted_queries",
+    "apollo_tracing",
+    "log",
+] }
+async-graphql-axum = "8.0.0-rc.5"
+axum = "0.8.9"
+axum-client-ip = "1.3.1"
+envconfig.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower-http = { version = "0.7.0", features = ["cors", "fs", "trace"] }
+tracing.workspace = true
+bofe-core.workspace = true

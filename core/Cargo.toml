@@ -1,0 +1,25 @@
+[package]
+name = "bofe-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+chrono.workspace = true
+
+[dependencies]
+async-graphql = { workspace = true, features = [
+    "chrono",
+    "chrono-duration",
+    "dynamic-schema",
+    "url",
+    "uuid",
+] }
+chrono.workspace = true
+fluent-bundle = "0.16.0"
+fluent-templates = "0.15.1"
+serde.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

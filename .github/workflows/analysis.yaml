@@ -1,0 +1,42 @@
+name: Analysis
+
+on:
+    workflow_call:
+
+env:
+    CARGO_TERM_COLOR: always
+    DATABASE_URL: postgres://bofe:bofe@127.0.0.1:5432/bofe_dev
+
+jobs:
+    check_rust:
+        runs-on: ubuntu-24.04
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_USER: bofe
+                    POSTGRES_PASSWORD: bofe
+                    POSTGRES_DB: bofe_dev
+                ports:
+                    - 5432:5432
+                options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+
+        steps:
+            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup-rust
+            - name: Check with cargo-fmt
+              run: cargo fmt --all --check
+            - name: Check with cargo-clippy
+              run: |
+                  cargo clippy -p bofe-api -- -D warnings
+                  cargo clippy -p bofe-cli -- -D warnings
+                  cargo clippy -p bofe-core -- -D warnings
+                  cargo clippy -p bofe-workers -- -D warnings
+
+    check_sql:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v7
+            - uses: quarylabs/install-sqruff-cli-action@main
+            - name: Check with sqruff
+              run: sqruff lint migrations/*.sql

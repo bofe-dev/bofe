@@ -1,0 +1,13 @@
+[package]
+name = "bofe-workers"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[dependencies]
+apalis.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+bofe-core.workspace = true
