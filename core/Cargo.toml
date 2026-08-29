@@ -17,9 +17,29 @@ async-graphql = { workspace = true, features = [
     "url",
     "uuid",
 ] }
+cached = { version = "3.1.1", features = [
+    "async",
+    "redis_store",
+    "redis_tokio",
+] }
 chrono.workspace = true
+envconfig.workspace = true
 fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
+rand = "0.10.2"
 serde.workspace = true
+sqlx = { version = "0.9.0", features = [
+    "chrono",
+    "postgres",
+    "runtime-tokio",
+    "tls-native-tls",
+    "uuid",
+] }
+tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+uuid.workspace = true
+validator = { version = "0.21.0", features = ["derive"] }
+
+[dev-dependencies]
+fake = { version = "5.1.0", features = ["chrono", "uuid"] }

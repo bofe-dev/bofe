@@ -12,6 +12,7 @@ use tower_http::trace::TraceLayer;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
 
 mod config;
+mod constants;
 mod handlers;
 
 use crate::config::API_CONFIG;
