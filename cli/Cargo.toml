@@ -7,6 +7,8 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
+chrono.workspace = true
 clap = { version = "4.6.6", features = ["derive"] }
 tokio.workspace = true
+uuid.workspace = true
 bofe-core.workspace = true

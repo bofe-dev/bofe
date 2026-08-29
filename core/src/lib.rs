@@ -1,13 +1,26 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use tokio::sync::OnceCell;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+mod config;
+mod constants;
 mod enums;
 
+#[cfg(test)]
+mod test_utils;
+
+pub mod commands;
 pub mod graphql;
 pub mod locales;
+pub mod models;
+pub mod params;
+
+use crate::config::DATABASE_CONFIG;
 
 #[derive(Serialize)]
 pub struct Info {
@@ -22,6 +35,20 @@ impl Default for Info {
             version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }
+}
+
+static DB_POOL_CELL: OnceCell<PgPool> = OnceCell::const_new();
+
+async fn db_pool<'a>() -> &'a PgPool {
+    DB_POOL_CELL
+        .get_or_init(|| async {
+            PgPoolOptions::new()
+                .max_connections(DATABASE_CONFIG.max_connections)
+                .connect(&DATABASE_CONFIG.url)
+                .await
+                .expect("Could not create DB pool.")
+        })
+        .await
 }
 
 pub fn start_tracing_subscriber() {
