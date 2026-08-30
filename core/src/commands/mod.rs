@@ -1,5 +1,6 @@
 use std::fmt::Display;
 
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use cached::async_sync::OnceCell;
 use cached::{AsyncRedisCache, ConcurrentCachedAsync};
 use rand::RngExt;
@@ -10,8 +11,10 @@ use serde::de::DeserializeOwned;
 use validator::{ValidationError, ValidationErrors};
 
 mod application_commands;
+mod user_commands;
 
 pub use application_commands::*;
+pub use user_commands::*;
 
 use crate::config::CACHE_CONFIG;
 
@@ -76,6 +79,16 @@ impl ValidationErrorsExt for ValidationErrors {
     }
 }
 
+pub(crate) fn block_on<T>(f: impl Future<Output = T>) -> T {
+    tokio::task::block_in_place(move || tokio::runtime::Handle::current().block_on(f))
+}
+
+fn encrypt_password(value: &str) -> String {
+    let argon2 = Argon2::default();
+
+    argon2.hash_password(value.as_bytes()).unwrap().to_string()
+}
+
 fn random_string<R: SampleRange<u8>>(length: R) -> String {
     let mut rng = rand::rng();
 
@@ -99,4 +112,42 @@ where
         .build()
         .await
         .expect("Could not get redis cache")
+}
+
+pub(crate) fn verify_password(encrypted_password: &str, password: &str) -> bool {
+    let argon2 = Argon2::default();
+
+    let Ok(password_hash) = PasswordHash::new(encrypted_password) else {
+        return false;
+    };
+
+    argon2.verify_password(password.as_bytes(), &password_hash).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::test_utils::fake_password;
+
+    use super::*;
+
+    #[test]
+    fn verify_password_with_valid_params_return_true() {
+        let password = fake_password();
+        let encrypted_password = encrypt_password(&password);
+
+        let is_valid = verify_password(&encrypted_password, &password);
+
+        assert!(is_valid);
+    }
+
+    #[test]
+    fn verify_password_with_invalid_params_return_false() {
+        let password = fake_password();
+        let encrypted_password = encrypt_password(&password);
+        let wrong_password = fake_password();
+
+        let is_valid = verify_password(&encrypted_password, &wrong_password);
+
+        assert!(!is_valid);
+    }
 }

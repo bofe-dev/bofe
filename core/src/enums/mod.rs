@@ -1,6 +1,17 @@
 use fluent_templates::{LanguageIdentifier, langid};
+use serde::{Deserialize, Serialize};
 
+mod country_code;
+
+pub use country_code::CountryCode;
+
+use crate::locales::L10n;
+
+#[cfg_attr(test, derive(strum::EnumIter, Debug))]
+#[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[sqlx(type_name = "language_code", rename_all = "lowercase")]
 pub enum LanguageCode {
+    #[default]
     En,
     Es,
 }
@@ -22,5 +33,9 @@ impl LanguageCode {
             LanguageCode::En => langid!("en"),
             LanguageCode::Es => langid!("es"),
         }
+    }
+
+    pub fn to_l10n(self) -> L10n {
+        L10n::from(self)
     }
 }

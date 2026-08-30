@@ -3,7 +3,7 @@ use clap::{Parser, Subcommand};
 
 use bofe_core::commands;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-use bofe_core::models::Application;
+use bofe_core::models::{Application, User};
 use bofe_core::params::ApplicationParams;
 use uuid::Uuid;
 
@@ -22,6 +22,10 @@ enum CliCommand {
         command: ApplicationsCommand,
     },
     GraphqlSchema,
+    Users {
+        #[command(subcommand)]
+        command: UsersCommand,
+    },
 }
 
 #[derive(Subcommand)]
@@ -43,27 +47,24 @@ enum ApplicationsCommand {
     },
 }
 
+#[derive(Subcommand)]
+enum UsersCommand {
+    Get {
+        #[arg(short, long)]
+        username: String,
+    },
+    Disable {
+        #[arg(short, long)]
+        id: Uuid,
+    },
+}
+
 fn print_application(application: &Application) {
-    println!(
-        "ID: {}\nName: {}\nToken: {}\nExpires At: {}\nDeprecated At: {}\nDisabled At: {}\nCreated at: {}\nUpdated at: {}",
-        application.id,
-        application.name,
-        application.token,
-        application.expires_at,
-        application
-            .deprecated_at
-            .map(|deprecated_at| deprecated_at.to_string())
-            .unwrap_or_else(|| "None".to_owned()),
-        application
-            .disabled_at
-            .map(|disabled_at| disabled_at.to_string())
-            .unwrap_or_else(|| "None".to_owned()),
-        application.created_at,
-        application
-            .updated_at
-            .map(|updated_at| updated_at.to_string())
-            .unwrap_or_else(|| "None".to_owned())
-    );
+    println!("{}", serde_json::to_string_pretty(application).unwrap());
+}
+
+fn print_user(user: &User) {
+    println!("{}", serde_json::to_string_pretty(user).unwrap());
 }
 
 #[tokio::main]
@@ -117,15 +118,12 @@ async fn main() {
                 .await
                 .expect("Could not get application");
 
-            let result = commands::deprecate_application(&application).await;
+            let deprecated_application = commands::deprecate_application(&application)
+                .await
+                .expect("Could not deprecate application");
 
-            match result {
-                Ok(deprecated_application) => {
-                    println!("Application deprecated successfully.");
-                    print_application(&deprecated_application);
-                }
-                Err(err) => println!("Failed to deprecate application.\n\n{err}"),
-            }
+            println!("Application deprecated successfully.");
+            print_application(&deprecated_application);
         }
         CliCommand::Applications {
             command: ApplicationsCommand::Disable { id },
@@ -134,20 +132,36 @@ async fn main() {
                 .await
                 .expect("Could not get application");
 
-            let result = commands::disable_application(&application).await;
+            let disabled_application = commands::disable_application(&application)
+                .await
+                .expect("Could not disable application");
 
-            match result {
-                Ok(disabled_application) => {
-                    println!("Application disabled successfully.");
-                    print_application(&disabled_application);
-                }
-                Err(err) => println!("Failed to disable application.\n\n{err}"),
-            }
+            println!("Application disabled successfully.");
+            print_application(&disabled_application);
         }
         CliCommand::GraphqlSchema => {
             let graphql_schema = GraphqlSchema::builder().finish();
 
             println!("{}", graphql_schema.sdl());
+        }
+        CliCommand::Users {
+            command: UsersCommand::Get { username },
+        } => {
+            let user = commands::get_user_by_username(username)
+                .await
+                .expect("Could not get user");
+
+            print_user(&user);
+        }
+        CliCommand::Users {
+            command: UsersCommand::Disable { id },
+        } => {
+            let user = commands::get_user_by_id(*id).await.expect("Could not get user");
+
+            let disabled_user = commands::disable_user(&user).await.expect("Could not disable user");
+
+            println!("User disabled successfully.");
+            print_user(&disabled_user);
         }
     }
 }

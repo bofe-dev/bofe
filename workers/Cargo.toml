@@ -7,7 +7,13 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
+anyhow.workspace = true
 apalis.workspace = true
+envconfig.workspace = true
+lettre = { version = "0.11.23", features = [
+    "smtp-transport",
+    "tokio1-native-tls",
+] }
 tokio.workspace = true
 tracing.workspace = true
 bofe-core.workspace = true

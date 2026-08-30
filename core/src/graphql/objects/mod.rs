@@ -4,8 +4,10 @@ use chrono::{DateTime, Utc};
 use crate::Info;
 
 mod application_object;
+mod user_object;
 
 pub use application_object::ApplicationObject;
+pub use user_object::UserObject;
 
 pub struct InfoObject(pub Info);
 

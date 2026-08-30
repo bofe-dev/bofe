@@ -16,8 +16,8 @@ fluent_templates::static_loader! {
 #[derive(Clone, Default)]
 pub struct L10n(LanguageIdentifier);
 
-impl From<&LanguageCode> for L10n {
-    fn from(code: &LanguageCode) -> Self {
+impl From<LanguageCode> for L10n {
+    fn from(code: LanguageCode) -> Self {
         Self(code.lang_id())
     }
 }

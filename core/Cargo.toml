@@ -10,6 +10,9 @@ repository.workspace = true
 chrono.workspace = true
 
 [dependencies]
+apalis.workspace = true
+apalis-redis = "1.0.0-rc.8"
+argon2 = "0.6.0"
 async-graphql = { workspace = true, features = [
     "chrono",
     "chrono-duration",
@@ -23,10 +26,13 @@ cached = { version = "3.1.1", features = [
     "redis_tokio",
 ] }
 chrono.workspace = true
+convert_case = "0.12.0"
 envconfig.workspace = true
 fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
 rand = "0.10.2"
+regex = "1.13.1"
+rust_iso3166 = "0.2.0"
 serde.workspace = true
 sqlx = { version = "0.9.0", features = [
     "chrono",
@@ -35,6 +41,7 @@ sqlx = { version = "0.9.0", features = [
     "tls-native-tls",
     "uuid",
 ] }
+strum = { version = "0.28.0", features = ["derive"] }
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

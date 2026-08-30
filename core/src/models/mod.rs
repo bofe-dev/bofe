@@ -4,6 +4,10 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod user;
+
+pub use user::User;
+
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Application<'a> {
     pub id: Uuid,
