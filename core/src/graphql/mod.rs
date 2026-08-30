@@ -1,6 +1,7 @@
 use async_graphql::{EmptySubscription, Schema, SchemaBuilder};
 
 mod context;
+mod guards;
 mod mutation_root;
 mod objects;
 mod query_root;

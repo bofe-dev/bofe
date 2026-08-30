@@ -14,6 +14,9 @@ lettre = { version = "0.11.23", features = [
     "smtp-transport",
     "tokio1-native-tls",
 ] }
+serde.workspace = true
+reqwest = { version = "0.13.4", features = ["json"] }
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
 bofe-core.workspace = true

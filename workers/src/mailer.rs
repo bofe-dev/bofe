@@ -1,10 +1,14 @@
-use bofe_core::models::User;
+use std::borrow::Cow;
+use std::collections::HashMap;
+
+use bofe_core::locales::FluentValue;
+use bofe_core::models::{Session, User};
 use lettre::message::header::ContentType;
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
 use crate::config::MAILER_CONFIG;
-use crate::constants::{KEY_TEXT_HELLO, KEY_TEXT_IF_YOU_HAVE_ANY_QUESTIONS, KEY_TEXT_WELCOME_TO_BOFE};
+use crate::constants::*;
 
 pub async fn send_email(to: &str, subject: &str, body: &str) -> anyhow::Result<()> {
     if !MAILER_CONFIG.enable {
@@ -45,24 +49,53 @@ pub async fn send_email(to: &str, subject: &str, body: &str) -> anyhow::Result<(
     Ok(())
 }
 
+pub async fn send_new_session_email(session: &Session<'_>) -> anyhow::Result<()> {
+    let user = session.user().await?;
+    let l10n = user.language_code.to_l10n();
+
+    let body_args = HashMap::from([
+        (
+            Cow::Borrowed(KEY_PARAM_USERNAME),
+            FluentValue::String(user.username.clone()),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_LOCATION),
+            FluentValue::String(Cow::Owned(session.location())),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_SUPPORT_EMAIL),
+            FluentValue::String(Cow::Borrowed(&MAILER_CONFIG.support_email_address)),
+        ),
+    ]);
+
+    send_email(
+        &user.email,
+        &l10n.text(KEY_TEXT_NEW_SESSION_EMAIL_SUBJECT),
+        &l10n.text_with_args(KEY_TEXT_NEW_SESSION_EMAIL_BODY, &body_args),
+    )
+    .await
+}
+
 pub async fn send_welcome_email(user: &User<'_>) -> anyhow::Result<()> {
     let l10n = user.language_code.to_l10n();
-    let text_welcome = l10n.text(KEY_TEXT_WELCOME_TO_BOFE);
 
-    let message = format!(
-        "{} @{},
+    let body_args = HashMap::from([
+        (
+            Cow::Borrowed(KEY_PARAM_USERNAME),
+            FluentValue::String(user.username.clone()),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_SUPPORT_EMAIL),
+            FluentValue::String(Cow::Borrowed(&MAILER_CONFIG.support_email_address)),
+        ),
+    ]);
 
-        {}
-
-        {}: {}",
-        l10n.text(KEY_TEXT_HELLO),
-        user.username,
-        text_welcome,
-        l10n.text(KEY_TEXT_IF_YOU_HAVE_ANY_QUESTIONS),
-        MAILER_CONFIG.support_email_address
-    );
-
-    send_email(&user.email, &text_welcome, &message).await
+    send_email(
+        &user.email,
+        &l10n.text(KEY_TEXT_WELCOME_EMAIL_SUBJECT),
+        &l10n.text_with_args(KEY_TEXT_WELCOME_EMAIL_BODY, &body_args),
+    )
+    .await
 }
 
 pub mod admin_mailer {

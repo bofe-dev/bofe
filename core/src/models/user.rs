@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::commands;
 use crate::enums::{CountryCode, LanguageCode};
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct User<'a> {
     pub id: Uuid,
     pub username: Cow<'a, str>,

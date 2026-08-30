@@ -11,9 +11,11 @@ use serde::de::DeserializeOwned;
 use validator::{ValidationError, ValidationErrors};
 
 mod application_commands;
+mod session_commands;
 mod user_commands;
 
 pub use application_commands::*;
+pub use session_commands::*;
 pub use user_commands::*;
 
 use crate::config::CACHE_CONFIG;

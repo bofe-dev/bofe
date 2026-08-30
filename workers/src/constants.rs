@@ -1,3 +1,8 @@
-pub const KEY_TEXT_HELLO: &str = "hello";
-pub const KEY_TEXT_IF_YOU_HAVE_ANY_QUESTIONS: &str = "if-you-have-any-questions";
-pub const KEY_TEXT_WELCOME_TO_BOFE: &str = "welcome-to-bofe";
+pub const KEY_PARAM_LOCATION: &str = "location";
+pub const KEY_PARAM_SUPPORT_EMAIL: &str = "support-email";
+pub const KEY_PARAM_USERNAME: &str = "username";
+
+pub const KEY_TEXT_NEW_SESSION_EMAIL_BODY: &str = "new-session-email-body";
+pub const KEY_TEXT_NEW_SESSION_EMAIL_SUBJECT: &str = "new-session-email-subject";
+pub const KEY_TEXT_WELCOME_EMAIL_BODY: &str = "welcome-email-body";
+pub const KEY_TEXT_WELCOME_EMAIL_SUBJECT: &str = "welcome-email-subject";

@@ -41,7 +41,7 @@ enum ApplicationsCommand {
         #[arg(short, long)]
         id: Uuid,
     },
-    Disable {
+    Delete {
         #[arg(short, long)]
         id: Uuid,
     },
@@ -60,7 +60,11 @@ enum UsersCommand {
 }
 
 fn print_application(application: &Application) {
-    println!("{}", serde_json::to_string_pretty(application).unwrap());
+    println!(
+        r#"{{ "record": {}, "full_token": "{}" }}"#,
+        serde_json::to_string_pretty(application).unwrap(),
+        application.full_token()
+    );
 }
 
 fn print_user(user: &User) {
@@ -75,40 +79,33 @@ async fn main() {
         CliCommand::Applications {
             command: ApplicationsCommand::Create { name, expires_at },
         } => {
-            let result = commands::insert_application(ApplicationParams {
+            let application = commands::insert_application(ApplicationParams {
                 name: name.clone(),
                 expires_at: *expires_at,
             })
-            .await;
+            .await
+            .expect("Could not create application");
 
-            match result {
-                Ok(application) => {
-                    println!("Application created successfully.");
-                    print_application(&application);
-                }
-                Err(err) => println!("Failed to create application.\n\n{err}"),
-            }
+            println!("Application created successfully.");
+            print_application(&application);
         }
         CliCommand::Applications {
             command: ApplicationsCommand::List,
         } => {
-            let result = commands::get_all_applications().await;
+            let applications = commands::get_all_applications()
+                .await
+                .expect("Could not get applications");
 
-            match result {
-                Ok(applications) => {
-                    let applications_len = applications.len();
+            let applications_len = applications.len();
 
-                    println!(
-                        "{} application{} found.",
-                        applications_len,
-                        if applications_len != 1 { "s" } else { "" }
-                    );
+            println!(
+                "{} application{} found.",
+                applications_len,
+                if applications_len != 1 { "s" } else { "" }
+            );
 
-                    for application in applications {
-                        print_application(&application);
-                    }
-                }
-                Err(err) => println!("Failed to get applications.\n\n{err}"),
+            for application in applications {
+                print_application(&application);
             }
         }
         CliCommand::Applications {
@@ -126,18 +123,17 @@ async fn main() {
             print_application(&deprecated_application);
         }
         CliCommand::Applications {
-            command: ApplicationsCommand::Disable { id },
+            command: ApplicationsCommand::Delete { id },
         } => {
             let application = commands::get_application_by_id(*id)
                 .await
                 .expect("Could not get application");
 
-            let disabled_application = commands::disable_application(&application)
+            commands::delete_application(&application)
                 .await
-                .expect("Could not disable application");
+                .expect("Could not delete application");
 
-            println!("Application disabled successfully.");
-            print_application(&disabled_application);
+            println!("Application deleted successfully.");
         }
         CliCommand::GraphqlSchema => {
             let graphql_schema = GraphqlSchema::builder().finish();
