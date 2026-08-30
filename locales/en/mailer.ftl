@@ -1,6 +1,22 @@
 -hello = Hello
 -welcome-to-bofe = Welcome to Bofe!
 
+new-confirmation-email-body =
+    {-hello} @{$username},
+
+    Use this code to {$action ->
+        [confirm_your_email] confirm your email
+        [confirm_your_login] confirm your login
+        [reset_your_password] reset your password
+        *[other] {$action}
+    }:
+
+    {$code}
+
+    If you don't recognize this action, you can ignore this message.
+
+new-confirmation-email-subject = Confirmation code
+
 new-session-email-body =
     {-hello} @{$username},
 

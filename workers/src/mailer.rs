@@ -1,11 +1,12 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use bofe_core::locales::FluentValue;
-use bofe_core::models::{Session, User};
 use lettre::message::header::ContentType;
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
+
+use bofe_core::locales::FluentValue;
+use bofe_core::models::{Confirmation, Session, User};
 
 use crate::config::MAILER_CONFIG;
 use crate::constants::*;
@@ -47,6 +48,30 @@ pub async fn send_email(to: &str, subject: &str, body: &str) -> anyhow::Result<(
     .await?;
 
     Ok(())
+}
+
+pub async fn send_new_confirmation_email(confirmation: &Confirmation<'_>, code: &str) -> anyhow::Result<()> {
+    let user = confirmation.user().await?;
+    let l10n = user.language_code.to_l10n();
+
+    let body_args = HashMap::from([
+        (
+            Cow::Borrowed(KEY_PARAM_USERNAME),
+            FluentValue::String(user.username.clone()),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_ACTION),
+            FluentValue::String(Cow::Owned(confirmation.action.to_string())),
+        ),
+        (Cow::Borrowed(KEY_PARAM_CODE), FluentValue::String(Cow::Borrowed(code))),
+    ]);
+
+    send_email(
+        &user.email,
+        &l10n.text(KEY_TEXT_NEW_CONFIRMATION_EMAIL_SUBJECT),
+        &l10n.text_with_args(KEY_TEXT_NEW_CONFIRMATION_EMAIL_BODY, &body_args),
+    )
+    .await
 }
 
 pub async fn send_new_session_email(session: &Session<'_>) -> anyhow::Result<()> {

@@ -4,10 +4,18 @@ use std::str::FromStr;
 use apalis::prelude::BoxDynError;
 
 use bofe_core::commands;
-use bofe_core::jobs::{NewSessionJob, NewUserJob};
+use bofe_core::jobs::{NewConfirmationJob, NewSessionJob, NewUserJob};
 
 use crate::ip_geo::IpGeo;
 use crate::mailer::{self, admin_mailer};
+
+pub async fn new_confirmation(job: NewConfirmationJob) -> Result<(), BoxDynError> {
+    let confirmation = commands::get_confirmation_by_id(job.confirmation_id).await?;
+
+    mailer::send_new_confirmation_email(&confirmation, &job.code).await?;
+
+    Ok(())
+}
 
 pub async fn new_session(job: NewSessionJob) -> Result<(), BoxDynError> {
     let mut session = commands::get_session_by_id(job.session_id).await?;

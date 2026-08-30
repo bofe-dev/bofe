@@ -8,6 +8,16 @@ pub use country_code::CountryCode;
 use crate::locales::L10n;
 
 #[cfg_attr(test, derive(strum::EnumIter, Debug))]
+#[derive(sqlx::Type, strum::Display, Clone, Copy, Eq, PartialEq)]
+#[sqlx(type_name = "confirmation_action", rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
+pub enum ConfirmationAction {
+    Email,
+    Login,
+    PasswordReset,
+}
+
+#[cfg_attr(test, derive(strum::EnumIter, Debug))]
 #[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[sqlx(type_name = "language_code", rename_all = "lowercase")]
 pub enum LanguageCode {

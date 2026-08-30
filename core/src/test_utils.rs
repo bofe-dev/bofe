@@ -11,12 +11,16 @@ use strum::IntoEnumIterator;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::enums::{CountryCode, LanguageCode};
-use crate::models::{Application, Session, User};
+use crate::enums::{ConfirmationAction, CountryCode, LanguageCode};
+use crate::models::{Application, Confirmation, Session, User};
 use crate::params::{ApplicationParams, SessionParams, UserParams};
 
 pub fn fake_birthdate() -> NaiveDate {
     DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
+}
+
+pub fn fake_confirmation_action() -> ConfirmationAction {
+    ConfirmationAction::iter().choose(&mut rand::rng()).unwrap()
 }
 
 pub fn fake_country_code() -> CountryCode {
@@ -65,6 +69,15 @@ pub async fn insert_test_application<'a>() -> Application<'a> {
     commands::insert_application(ApplicationParams { name, expires_at: None })
         .await
         .expect("Could not insert application")
+}
+
+pub async fn insert_test_confirmation<'a>() -> Confirmation<'a> {
+    let user = insert_test_user(None).await;
+    let action = fake_confirmation_action();
+
+    commands::insert_confirmation(&user, action)
+        .await
+        .expect("Could not insert confirmation")
 }
 
 pub async fn insert_test_session<'a>() -> Session<'a> {

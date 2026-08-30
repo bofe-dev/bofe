@@ -28,7 +28,6 @@ impl User<'_> {
         self.username[0..2].to_uppercase()
     }
 
-    #[allow(dead_code)]
     pub(crate) fn verify_password(&self, password: &str) -> bool {
         commands::verify_password(&self.encrypted_password, password)
     }

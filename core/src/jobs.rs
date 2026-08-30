@@ -6,9 +6,10 @@ use apalis::prelude::TaskSink;
 
 use crate::config::MONITOR_CONFIG;
 
-use crate::models::{Session, User};
+use crate::models::{Confirmation, Session, User};
 
 pub struct JobsStorage {
+    pub new_confirmation: RedisStorage<NewConfirmationJob>,
     pub new_session: RedisStorage<NewSessionJob>,
     pub new_user: RedisStorage<NewUserJob>,
 }
@@ -16,6 +17,7 @@ pub struct JobsStorage {
 impl JobsStorage {
     pub(crate) async fn new() -> Self {
         Self {
+            new_confirmation: Self::storage().await,
             new_session: Self::storage().await,
             new_user: Self::storage().await,
         }
@@ -27,6 +29,17 @@ impl JobsStorage {
             .expect("Could not connect to Redis Jobs DB");
 
         RedisStorage::new(conn)
+    }
+
+    pub(crate) async fn push_new_confirmation(&self, confirmation: &Confirmation<'_>, code: &str) {
+        self.new_confirmation
+            .clone()
+            .push(NewConfirmationJob {
+                confirmation_id: confirmation.id,
+                code: code.to_owned(),
+            })
+            .await
+            .expect("Could not store job");
     }
 
     pub(crate) async fn push_new_session(&self, session: &Session<'_>) {
@@ -44,6 +57,12 @@ impl JobsStorage {
             .await
             .expect("Could not store job");
     }
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct NewConfirmationJob {
+    pub confirmation_id: Uuid,
+    pub code: String,
 }
 
 #[derive(Deserialize, Serialize)]

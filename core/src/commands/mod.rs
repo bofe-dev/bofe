@@ -11,10 +11,12 @@ use serde::de::DeserializeOwned;
 use validator::{ValidationError, ValidationErrors};
 
 mod application_commands;
+mod confirmation_commands;
 mod session_commands;
 mod user_commands;
 
 pub use application_commands::*;
+pub use confirmation_commands::*;
 pub use session_commands::*;
 pub use user_commands::*;
 
@@ -102,6 +104,12 @@ fn random_string<R: SampleRange<u8>>(length: R) -> String {
         .collect()
 }
 
+fn random_numeric_string(length: u8) -> String {
+    let mut rng = rand::rng();
+
+    (0..length).map(|_| rng.random_range(0..=9).to_string()).collect()
+}
+
 async fn redis_cache_store<K, V>(prefix: &str) -> AsyncRedisCache<K, V>
 where
     K: Display + Send + Sync,
@@ -131,6 +139,26 @@ mod tests {
     use crate::test_utils::fake_password;
 
     use super::*;
+
+    #[test]
+    fn random_numeric_string_with_valid_params_return_numeric_string() {
+        let length = 10;
+
+        let numeric_string = random_numeric_string(length);
+
+        assert_eq!(numeric_string.len() as u8, length);
+        assert!(numeric_string.chars().all(|c| c.is_numeric()));
+    }
+
+    #[test]
+    fn random_string_with_valid_params_return_string() {
+        let length = 5..=10;
+
+        let random_string = random_string(length.clone());
+
+        assert!(length.contains(&(random_string.len() as u8)));
+        assert!(random_string.chars().all(|c| c.is_alphanumeric()));
+    }
 
     #[test]
     fn verify_password_with_valid_params_return_true() {
