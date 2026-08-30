@@ -1,7 +1,8 @@
-use async_graphql::Object;
+use async_graphql::{ID, Object};
 use chrono::{DateTime, Utc};
 
 use crate::Info;
+use crate::models::Confirmation;
 
 mod application_object;
 mod session_object;
@@ -10,6 +11,23 @@ mod user_object;
 pub use application_object::ApplicationObject;
 pub use session_object::SessionObject;
 pub use user_object::UserObject;
+
+pub struct ConfirmationObject<'a>(pub Confirmation<'a>);
+
+#[Object]
+impl ConfirmationObject<'_> {
+    async fn id(&self) -> ID {
+        self.0.id.into()
+    }
+
+    async fn created_at(&self) -> DateTime<Utc> {
+        self.0.created_at
+    }
+
+    async fn updated_at(&self) -> Option<DateTime<Utc>> {
+        self.0.updated_at
+    }
+}
 
 pub struct InfoObject(pub Info);
 

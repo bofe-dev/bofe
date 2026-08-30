@@ -40,6 +40,16 @@ pub(crate) struct SessionParams {
 }
 
 #[derive(async_graphql::InputObject, Validate)]
+pub struct UpdateEmailParams {
+    #[validate(
+        length(min = 5, max = 255, message = "Must have between 5 and 255 characters"),
+        email(message = "Is invalid"),
+        custom(function = "validate_email")
+    )]
+    pub email: String,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct UserParams {
     #[validate(
         length(min = 3, max = 16, message = "Must have between 3 and 16 characters"),
