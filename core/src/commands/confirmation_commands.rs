@@ -21,14 +21,13 @@ async fn delete_confirmation(confirmation: &Confirmation<'_>) -> sqlx::Result<()
     Ok(())
 }
 
-#[allow(dead_code)]
 pub(crate) async fn finish_confirmation<'a, F, IF, T>(
     params: ConfirmationParams,
     action: ConfirmationAction,
     on_success: F,
 ) -> ValidatorResult<T>
 where
-    F: Fn(&Confirmation<'a>) -> IF,
+    F: Fn(Confirmation<'a>) -> IF,
     IF: std::future::IntoFuture<Output = ValidatorResult<T>>,
 {
     params.validate()?;
@@ -58,7 +57,7 @@ where
         return Err(ValidationErrors::with("confirmation_code", ERROR_IS_INVALID.clone()));
     }
 
-    let result = on_success(&confirmation).await;
+    let result = on_success(confirmation.clone()).await;
 
     match result {
         Ok(success) => {
@@ -92,7 +91,6 @@ pub async fn get_confirmation_by_id<'a>(id: Uuid) -> sqlx::Result<Confirmation<'
     .await
 }
 
-#[allow(dead_code)]
 pub(crate) async fn insert_confirmation<'a>(
     user: &User<'_>,
     action: ConfirmationAction,

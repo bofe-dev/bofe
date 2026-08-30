@@ -5,16 +5,31 @@ use validator::ValidationErrors;
 
 use crate::commands;
 use crate::constants::*;
-use crate::params::{SessionParams, UserParams};
+use crate::params::{ConfirmationParams, SessionParams, UpdateEmailParams, UserParams};
 
 use super::context::ContextExt;
 use super::guards::{GuestGuard, UserGuard};
-use super::objects::{SessionObject, UserObject};
+use super::objects::{ConfirmationObject, SessionObject, UserObject};
 
 pub struct MutationRoot;
 
 #[Object]
 impl MutationRoot {
+    #[graphql(guard = "UserGuard")]
+    async fn confirm_email(
+        &self,
+        ctx: &Context<'_>,
+        confirmation_params: ConfirmationParams,
+    ) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::confirm_user_email(user, confirmation_params)
+            .await
+            .map(UserObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_EMAIL), None))
+    }
+
     #[graphql(guard = "GuestGuard")]
     async fn create_session(&self, ctx: &Context<'_>, params: SessionParams) -> Result<SessionObject<'_>> {
         let application = ctx.application();
@@ -54,6 +69,37 @@ impl MutationRoot {
             .await
             .map(SessionObject)
             .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_REFRESH_SESSION, None))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn send_email_confirmation(&self, ctx: &Context<'_>) -> Result<ConfirmationObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::send_user_email_confirmation(user)
+            .await
+            .map(ConfirmationObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_SEND_CONFIRMATION), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_email(
+        &self,
+        ctx: &Context<'_>,
+        password: String,
+        params: UpdateEmailParams,
+    ) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        if !user.verify_password(&password) {
+            return Err(to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_EMAIL), None));
+        }
+
+        commands::update_user_email(user, params)
+            .await
+            .map(UserObject)
+            .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_EMAIL), Some(errors)))
     }
 }
 

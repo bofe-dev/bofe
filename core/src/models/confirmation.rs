@@ -7,6 +7,7 @@ use crate::commands;
 use crate::enums::ConfirmationAction;
 use crate::models::User;
 
+#[derive(Clone)]
 pub struct Confirmation<'a> {
     pub id: Uuid,
     pub user_id: Uuid,
