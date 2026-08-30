@@ -9,6 +9,7 @@ pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
 pub(crate) static CACHE_CONFIG: LazyLock<CacheConfig> = LazyLock::new(|| CacheConfig::init_from_env().unwrap());
 pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
     LazyLock::new(|| DatabaseConfig::init_from_env().unwrap());
+pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
 
 #[derive(Envconfig)]
 pub(crate) struct ApplicationConfig {
@@ -50,4 +51,10 @@ pub(crate) struct DatabaseConfig {
     pub max_connections: u32,
     #[envconfig(from = "DATABASE_URL", default = "postgres://bofe:bofe@127.0.0.1:5432/bofe_dev")]
     pub url: String,
+}
+
+#[derive(Envconfig)]
+pub(crate) struct MonitorConfig {
+    #[envconfig(from = "MONITOR_REDIS_URL", default = "redis://127.0.0.1:6379/2")]
+    pub redis_url: String,
 }

@@ -227,9 +227,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn inset_application_with_empty_name_returns_err() {
+    async fn insert_application_with_empty_name_returns_err() {
         let result = insert_application(ApplicationParams {
-            name: "".to_string(),
+            name: String::new(),
             expires_at: None,
         })
         .await;

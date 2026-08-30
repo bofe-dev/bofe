@@ -16,11 +16,13 @@ mod test_utils;
 
 pub mod commands;
 pub mod graphql;
+pub mod jobs;
 pub mod locales;
 pub mod models;
 pub mod params;
 
 use crate::config::DATABASE_CONFIG;
+use crate::jobs::JobsStorage;
 
 #[derive(Serialize)]
 pub struct Info {
@@ -38,6 +40,7 @@ impl Default for Info {
 }
 
 static DB_POOL_CELL: OnceCell<PgPool> = OnceCell::const_new();
+static JOBS_STORAGE_CELL: OnceCell<JobsStorage> = OnceCell::const_new();
 
 async fn db_pool<'a>() -> &'a PgPool {
     DB_POOL_CELL
@@ -48,6 +51,12 @@ async fn db_pool<'a>() -> &'a PgPool {
                 .await
                 .expect("Could not create DB pool.")
         })
+        .await
+}
+
+pub async fn jobs_storage<'a>() -> &'a JobsStorage {
+    JOBS_STORAGE_CELL
+        .get_or_init(|| async { JobsStorage::new().await })
         .await
 }
 
