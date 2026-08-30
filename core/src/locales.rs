@@ -1,8 +1,9 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use fluent_bundle::FluentValue;
 use fluent_templates::{LanguageIdentifier, Loader};
+
+pub use fluent_bundle::FluentValue;
 
 use crate::enums::LanguageCode;
 

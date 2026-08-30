@@ -20,6 +20,15 @@ pub struct ApplicationParams {
 }
 
 #[derive(async_graphql::InputObject, Validate)]
+pub(crate) struct SessionParams {
+    #[validate(length(min = 1, max = 255, message = "Must have between 1 and 255 characters"))]
+    pub username_or_email: String,
+    #[graphql(secret)]
+    #[validate(length(min = 1, max = 255, message = "Must have between 1 and 255 characters"))]
+    pub password: String,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct UserParams {
     #[validate(
         length(min = 3, max = 16, message = "Must have between 3 and 16 characters"),

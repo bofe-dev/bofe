@@ -8,6 +8,7 @@ use tracing::info;
 mod config;
 mod constants;
 mod handlers;
+mod ip_geo;
 mod mailer;
 
 #[tokio::main]
@@ -21,6 +22,14 @@ async fn main() {
 
     let jobs_storage = bofe_core::jobs_storage().await;
 
+    let new_session_worker = |index| {
+        WorkerBuilder::new(format!("new-session-{index}"))
+            .backend(jobs_storage.new_session.clone())
+            .enable_tracing()
+            .concurrency(1)
+            .build(handlers::new_session)
+    };
+
     let new_user_worker = |index| {
         WorkerBuilder::new(format!("new-user-{index}"))
             .backend(jobs_storage.new_user.clone())
@@ -30,6 +39,7 @@ async fn main() {
     };
 
     Monitor::new()
+        .register(new_session_worker)
         .register(new_user_worker)
         .shutdown_timeout(Duration::from_millis(10000))
         .run_with_signal(async {

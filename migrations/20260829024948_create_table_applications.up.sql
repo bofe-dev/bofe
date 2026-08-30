@@ -4,7 +4,6 @@ CREATE TABLE applications (
     token citext NOT NULL,
     expires_at timestamptz NOT NULL DEFAULT current_timestamp + interval '1 year',
     deprecated_at timestamptz NULL,
-    disabled_at timestamptz NULL,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NULL,
     CONSTRAINT pkey_applications PRIMARY KEY (id)

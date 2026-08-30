@@ -5,18 +5,32 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::config::APPLICATION_CONFIG;
-use crate::constants::{CACHE_PREFIX_GET_APPLICATION_BY_ID, CACHE_PREFIX_GET_APPLICATION_BY_TOKEN};
+use crate::constants::{CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN, CACHE_PREFIX_GET_APPLICATION_BY_ID};
 use crate::models::Application;
 use crate::params::ApplicationParams;
 
 use super::{AsyncRedisCacheExt, OrValidationErrors, ValidatorResult, random_string, redis_cache_store};
 
+pub async fn delete_application(application: &Application<'_>) -> sqlx::Result<bool> {
+    let db_pool = crate::db_pool().await;
+
+    sqlx::query!(
+        "DELETE FROM applications WHERE id = $1",
+        application.id // $1
+    )
+    .execute(db_pool)
+    .await?;
+
+    delete_application_cache(application).await;
+
+    Ok(true)
+}
 async fn delete_application_cache(application: &Application<'_>) {
     let token = application.token.to_string();
 
     tokio::join!(
         GET_APPLICATION_BY_ID.cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_ID, &application.id),
-        GET_APPLICATION_BY_TOKEN.cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_TOKEN, &token),
+        GET_APPLICATION_BY_FULL_TOKEN.cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN, &token),
     );
 }
 
@@ -35,23 +49,6 @@ pub async fn deprecate_application<'a>(application: &Application<'_>) -> sqlx::R
 
     Ok(deprecated_application)
 }
-
-pub async fn disable_application<'a>(application: &Application<'_>) -> sqlx::Result<Application<'a>> {
-    let db_pool = crate::db_pool().await;
-
-    let disabled_application = sqlx::query_as!(
-        Application,
-        "UPDATE applications SET disabled_at = current_timestamp WHERE id = $1 AND disabled_at IS NULL RETURNING *",
-        application.id // $1
-    )
-    .fetch_one(db_pool)
-    .await?;
-
-    delete_application_cache(application).await;
-
-    Ok(disabled_application)
-}
-
 pub async fn get_all_applications<'a>() -> sqlx::Result<Vec<Application<'a>>> {
     let db_pool = crate::db_pool().await;
 
@@ -68,29 +65,42 @@ pub async fn get_all_applications<'a>() -> sqlx::Result<Vec<Application<'a>>> {
 pub async fn get_application_by_id<'a>(id: Uuid) -> sqlx::Result<Application<'a>> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query_as!(Application, "SELECT * FROM applications WHERE id = $1", id)
-        .fetch_one(db_pool)
-        .await
+    sqlx::query_as!(
+        Application,
+        "SELECT * FROM applications WHERE id = $1 AND expires_at > current_timestamp LIMIT 1",
+        id
+    )
+    .fetch_one(db_pool)
+    .await
 }
 
 #[concurrent_cached(
     map_error = r##"|_| sqlx::Error::RowNotFound"##,
-    convert = r#"{ token.to_string() }"#,
+    convert = r#"{ full_token.to_owned() }"#,
     ty = "AsyncRedisCache<String, Application>",
-    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_APPLICATION_BY_TOKEN).await }"##
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN).await }"##
 )]
-pub async fn get_application_by_token<'a>(token: &str) -> sqlx::Result<Application<'a>> {
-    if token.is_empty() || token != token.trim() {
+pub async fn get_application_by_full_token<'a>(full_token: &str) -> sqlx::Result<Application<'a>> {
+    if full_token.is_empty() {
         return Err(sqlx::Error::RowNotFound);
     }
+
+    let mut token_parts = full_token.splitn(2, ':');
+    let id = token_parts
+        .next()
+        .and_then(|id| Uuid::try_parse(id).ok())
+        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
+    let token = token_parts
+        .next()
+        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
 
     let db_pool = crate::db_pool().await;
 
     sqlx::query_as!(
         Application,
-        "SELECT * FROM applications WHERE token = $1 AND expires_at > current_timestamp AND disabled_at IS NULL
-        LIMIT 1",
-        token
+        "SELECT * FROM applications WHERE id = $1 AND token = $2 AND expires_at > current_timestamp LIMIT 1",
+        id,    // $1
+        token, // $2
     )
     .fetch_one(db_pool)
     .await
@@ -129,6 +139,15 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn delete_application_with_valid_params_returns_ok() {
+        let application = insert_test_application().await;
+
+        let result = delete_application(&application).await;
+
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
     async fn deprecate_application_with_valid_params_returns_ok() {
         let application = insert_test_application().await;
 
@@ -139,19 +158,6 @@ mod tests {
         let deprecated_application = result.unwrap();
 
         assert!(deprecated_application.deprecated_at.is_some());
-    }
-
-    #[tokio::test]
-    async fn disable_application_with_valid_params_returns_ok() {
-        let application = insert_test_application().await;
-
-        let result = disable_application(&application).await;
-
-        assert!(result.is_ok());
-
-        let disabled_application = result.unwrap();
-
-        assert!(disabled_application.disabled_at.is_some());
     }
 
     #[tokio::test]
@@ -175,10 +181,10 @@ mod tests {
 
         assert!(result.is_ok());
 
-        let received_application = result.unwrap();
+        let returned_application = result.unwrap();
 
-        assert_eq!(received_application.id, application.id);
-        assert_eq!(received_application.name, application.name);
+        assert_eq!(returned_application.id, application.id);
+        assert_eq!(returned_application.name, application.name);
     }
 
     #[tokio::test]
@@ -189,22 +195,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_application_by_token_with_valid_params_returns_ok() {
+    async fn get_application_by_full_token_with_valid_params_returns_ok() {
         let application = insert_test_application().await;
 
-        let result = get_application_by_token(&application.token).await;
+        let result = get_application_by_full_token(&application.full_token()).await;
 
         assert!(result.is_ok());
 
-        let received_application = result.unwrap();
+        let returned_application = result.unwrap();
 
-        assert_eq!(received_application.id, application.id);
-        assert_eq!(received_application.name, application.name);
+        assert_eq!(returned_application.id, application.id);
+        assert_eq!(returned_application.name, application.name);
     }
 
     #[tokio::test]
-    async fn get_application_by_token_with_invalid_token_returns_err() {
-        let result = get_application_by_token(&fake_name()).await;
+    async fn get_application_by_full_token_with_invalid_token_returns_err() {
+        let result = get_application_by_full_token(&fake_name()).await;
 
         assert!(result.is_err());
     }

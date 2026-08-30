@@ -1,8 +1,9 @@
 use async_graphql::{Context, Object};
 
 use crate::Info;
-use crate::graphql::context::ContextExt;
-use crate::graphql::objects::{ApplicationObject, InfoObject};
+
+use super::context::ContextExt;
+use super::objects::{ApplicationObject, InfoObject};
 
 pub struct QueryRoot;
 

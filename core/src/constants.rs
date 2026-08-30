@@ -33,10 +33,13 @@ pub const BLACKLISTED_USERNAMES: [&str; 26] = [
     "users",
 ];
 
+pub const CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN: &str = "get_application_by_full_token";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
-pub const CACHE_PREFIX_GET_APPLICATION_BY_TOKEN: &str = "get_application_by_token";
+pub const CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN: &str = "get_session_by_full_token";
+pub const CACHE_PREFIX_GET_SESSION_BY_ID: &str = "get_session_by_id";
 pub const CACHE_PREFIX_GET_USER_BY_ID: &str = "get_user_by_id";
 pub const CACHE_PREFIX_GET_USER_BY_USERNAME: &str = "get_user_by_username";
+pub const CACHE_PREFIX_GET_USER_BY_USERNAME_OR_EMAIL: &str = "get_user_by_username_or_email";
 pub const CACHE_PREFIX_GET_USER_ID_BY_EMAIL: &str = "get_user_id_by_email";
 pub const CACHE_PREFIX_GET_USER_ID_BY_USERNAME: &str = "get_user_id_by_username";
 
@@ -47,6 +50,9 @@ pub static ERROR_CANT_BE_BLANK: LazyLock<ValidationError> =
 pub static ERROR_IS_INVALID: LazyLock<ValidationError> =
     LazyLock::new(|| ValidationError::new("invalid").with_message(Cow::Borrowed("Is invalid")));
 
+pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
+pub const KEY_TEXT_FAILED_TO_DELETE_SESSION: &str = "failed-to-delete-session";
+pub const KEY_TEXT_FAILED_TO_REFRESH_SESSION: &str = "failed-to-refresh-session";
 
 pub static REGEX_USERNAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[-_.]?([[:alnum:]]+[-_.]?)+\z").unwrap());

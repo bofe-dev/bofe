@@ -7,28 +7,46 @@ use axum::http::HeaderMap;
 use axum::http::header::ACCEPT_LANGUAGE;
 use axum::response::{IntoResponse, Result};
 use axum_client_ip::ClientIp;
+use axum_extra::TypedHeader;
+use axum_extra::headers::Authorization;
+use axum_extra::headers::authorization::Bearer;
 use serde::Deserialize;
 
 use bofe_core::graphql::GraphqlSchema;
 use bofe_core::locales::L10n;
 use bofe_core::{Info, commands};
 
-use crate::constants::{HEADER_X_APP_TOKEN, RESPONSE_ERROR_FORBIDDEN};
+use crate::constants::*;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 struct WsInitialPayload {
     app_token: String,
+    session_token: Option<String>,
 }
 
 trait OrHttpError<T> {
     #[allow(clippy::result_large_err)]
     fn or_forbidden(self) -> Result<T>;
+
+    #[allow(clippy::result_large_err)]
+    fn or_internal_server_error(self) -> Result<T>;
+
+    #[allow(clippy::result_large_err)]
+    fn or_unauthorized(self) -> Result<T>;
 }
 
 impl<T> OrHttpError<T> for Option<T> {
     fn or_forbidden(self) -> Result<T> {
         self.ok_or_else(|| RESPONSE_ERROR_FORBIDDEN.clone().into())
+    }
+
+    fn or_internal_server_error(self) -> Result<T> {
+        self.ok_or_else(|| RESPONSE_ERROR_INTERNAL_SERVER_ERROR.clone().into())
+    }
+
+    fn or_unauthorized(self) -> Result<T> {
+        self.ok_or_else(|| RESPONSE_ERROR_UNAUTHORIZED.clone().into())
     }
 }
 
@@ -37,6 +55,20 @@ impl<T, E> OrHttpError<T> for Result<T, E> {
         match self {
             Ok(value) => Ok(value),
             Err(_) => Err(RESPONSE_ERROR_FORBIDDEN.clone().into()),
+        }
+    }
+
+    fn or_internal_server_error(self) -> Result<T> {
+        match self {
+            Ok(value) => Ok(value),
+            Err(_) => Err(RESPONSE_ERROR_INTERNAL_SERVER_ERROR.clone().into()),
+        }
+    }
+
+    fn or_unauthorized(self) -> Result<T> {
+        match self {
+            Ok(value) => Ok(value),
+            Err(_) => Err(RESPONSE_ERROR_UNAUTHORIZED.clone().into()),
         }
     }
 }
@@ -56,9 +88,17 @@ pub async fn get_graphql_ws(
 
                 let mut data = Data::default();
 
-                let application = commands::get_application_by_token(&payload.app_token).await?;
+                let application = commands::get_application_by_full_token(&payload.app_token).await?;
 
                 data.insert(application);
+
+                if let Some(session_token) = payload.session_token {
+                    let session = commands::get_session_by_full_token(&session_token).await?;
+                    let user = session.user().await?;
+
+                    data.insert(session);
+                    data.insert(user);
+                }
 
                 Ok(data)
             })
@@ -74,6 +114,7 @@ pub async fn get_index() -> impl IntoResponse {
 pub async fn post_graphql(
     headers: HeaderMap,
     ClientIp(client_ip): ClientIp,
+    authorization: Option<TypedHeader<Authorization<Bearer>>>,
     State(schema): State<GraphqlSchema>,
     batch_request: GraphQLBatchRequest,
 ) -> Result<GraphQLResponse> {
@@ -83,7 +124,9 @@ pub async fn post_graphql(
         .to_str()
         .or_forbidden()?;
 
-    let application = commands::get_application_by_token(app_token).await.or_forbidden()?;
+    let application = commands::get_application_by_full_token(app_token)
+        .await
+        .or_forbidden()?;
 
     let l10n = headers
         .get(ACCEPT_LANGUAGE)
@@ -92,7 +135,16 @@ pub async fn post_graphql(
         .map(|lang| L10n::from(lang.trim()))
         .unwrap_or_default();
 
-    let batch_request = batch_request.into_inner().data(application).data(client_ip).data(l10n);
+    let mut batch_request = batch_request.into_inner().data(application).data(client_ip).data(l10n);
+
+    if let Some(TypedHeader(Authorization(bearer))) = authorization {
+        let token = bearer.token().to_owned();
+
+        let session = commands::get_session_by_full_token(&token).await.or_unauthorized()?;
+        let user = session.user().await.or_internal_server_error()?;
+
+        batch_request = batch_request.data(session).data(user);
+    }
 
     Ok(schema.execute_batch(batch_request).await.into())
 }

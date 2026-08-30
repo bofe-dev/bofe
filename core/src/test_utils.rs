@@ -1,7 +1,9 @@
+use std::net::IpAddr;
+
 use chrono::{DateTime, NaiveDate, Utc};
 use fake::Fake;
 use fake::faker::chrono::en::DateTimeBefore;
-use fake::faker::internet::en::{FreeEmail, Password, Username};
+use fake::faker::internet::en::{FreeEmail, IP, Password, Username};
 use fake::faker::name::en::Name;
 use fake::uuid::UUIDv4;
 use rand::seq::IteratorRandom;
@@ -10,8 +12,8 @@ use uuid::Uuid;
 
 use crate::commands;
 use crate::enums::{CountryCode, LanguageCode};
-use crate::models::{Application, User};
-use crate::params::{ApplicationParams, UserParams};
+use crate::models::{Application, Session, User};
+use crate::params::{ApplicationParams, SessionParams, UserParams};
 
 pub fn fake_birthdate() -> NaiveDate {
     DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
@@ -23,6 +25,10 @@ pub fn fake_country_code() -> CountryCode {
 
 pub fn fake_email() -> String {
     FreeEmail().fake_with_rng(&mut rand::rng())
+}
+
+pub fn fake_ip_addr() -> IpAddr {
+    IP().fake_with_rng(&mut rand::rng())
 }
 
 pub fn fake_language_code() -> LanguageCode {
@@ -61,14 +67,37 @@ pub async fn insert_test_application<'a>() -> Application<'a> {
         .expect("Could not insert application")
 }
 
-pub async fn insert_test_user<'a>() -> User<'a> {
+pub async fn insert_test_session<'a>() -> Session<'a> {
+    let application = insert_test_application().await;
+    let ip_address = fake_ip_addr();
+    let password = fake_password();
+    let user = insert_test_user(Some(&password)).await;
+
+    commands::insert_session(
+        &application,
+        &ip_address,
+        SessionParams {
+            username_or_email: user.username.to_string(),
+            password,
+        },
+    )
+    .await
+    .expect("Could not insert session")
+}
+
+pub async fn insert_test_user<'a>(password: Option<&str>) -> User<'a> {
     let username = fake_username();
     let email = fake_email();
-    let password = fake_password();
     let full_name = fake_name();
     let birthdate = fake_birthdate();
     let language_code = fake_language_code();
     let country_code = fake_country_code();
+
+    let password = if let Some(password) = password {
+        password.to_owned()
+    } else {
+        fake_password()
+    };
 
     commands::insert_user(UserParams {
         username,
