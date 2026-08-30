@@ -255,6 +255,7 @@ CREATE TABLE users (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     username citext NOT NULL,
     email citext NOT NULL,
+    email_confirmed_at timestamptz NULL DEFAULT NULL,
     encrypted_password varchar NOT NULL,
     full_name varchar(255) NOT NULL,
     display_name varchar(255) NOT NULL,
