@@ -35,6 +35,7 @@ pub const BLACKLISTED_USERNAMES: [&str; 26] = [
 
 pub const CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN: &str = "get_application_by_full_token";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
+pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
 pub const CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN: &str = "get_session_by_full_token";
 pub const CACHE_PREFIX_GET_SESSION_BY_ID: &str = "get_session_by_id";
 pub const CACHE_PREFIX_GET_USER_BY_ID: &str = "get_user_by_id";

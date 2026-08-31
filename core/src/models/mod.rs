@@ -4,10 +4,12 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod blob;
 mod confirmation;
 mod session;
 mod user;
 
+pub use blob::Blob;
 pub use confirmation::Confirmation;
 pub use session::Session;
 pub use user::User;

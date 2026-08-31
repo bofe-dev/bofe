@@ -1,7 +1,9 @@
 use std::ops::RangeInclusive;
+use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use bytesize::ByteSize;
 use envconfig::Envconfig;
 
 pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
@@ -13,6 +15,7 @@ pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
     LazyLock::new(|| DatabaseConfig::init_from_env().unwrap());
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
+pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfig::init_from_env().unwrap());
 
 #[derive(Envconfig)]
 pub(crate) struct ApplicationConfig {
@@ -31,6 +34,20 @@ impl ApplicationConfig {
 
     pub fn ttl(&self) -> Duration {
         Duration::from_secs(self.ttl_secs)
+    }
+}
+
+#[derive(Envconfig)]
+pub(crate) struct BlobConfig {
+    #[envconfig(from = "BLOB_MAX_SIZE_BYTES", default = "104857600")]
+    pub max_size_bytes: u64,
+    #[envconfig(from = "BLOB_PATH", default = "./storage/blobs/")]
+    pub path: PathBuf,
+}
+
+impl BlobConfig {
+    pub fn max_file_size(&self) -> ByteSize {
+        ByteSize(self.max_size_bytes)
     }
 }
 
