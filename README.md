@@ -55,6 +55,8 @@ With **Bofe** you can upload and manage your files.
 
 - PostgreSQL 18.x
 - Redis 8.x
+- FFmpeg 7.x
+- Poppler Utils 25.x
 
 ## Environment variables
 
@@ -65,6 +67,8 @@ With **Bofe** you can upload and manage your files.
 | APPLICATION_TOKEN_MIN_LENGTH | Number  | 64                                              | api             |
 | APPLICATION_TOKEN_MAX_LENGTH | Number  | 128                                             | api             |
 | APPLICATION_TTL_SECS         | Number  | 31104000                                        | api             |
+| BLOB_MAX_SIZE_BYTES          | Number  | 104857600                                       | api             |
+| BLOB_PATH                    | String  | ./storage/blobs/                                | api,monitor     |
 | CACHE_REDIS_URL              | String  | redis://127.0.0.1:6379/0                        | api,monitor     |
 | CACHE_TTL_SECS               | Number  | 3600                                            | api,monitor     |
 | CONFIRMATION_CODE_LENGTH     | Number  | 6                                               | api             |
@@ -83,11 +87,8 @@ With **Bofe** you can upload and manage your files.
 | SESSION_TOKEN_MIN_LENGTH     | Number  | 64                                              | api             |
 | SESSION_TOKEN_MAX_LENGTH     | Number  | 128                                             | api             |
 | STORAGE_FONT_PATH            | String  | /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf | api             |
-| STORAGE_MAX_FILE_SIZE_BYTES  | Number  | 104857600                                       | api             |
-| STORAGE_PATH                 | String  | ./storage/                                      | api,monitor     |
 | STORAGE_URL                  | String  | http://127.0.0.1:8005/storage/                  | api             |
 
 ## License
 
 This project is open-source and available under the GNU Affero General Public License v3.0 (AGPL v3). Please see the [LICENSE](https://github.com/bofe-dev/bofe/blob/main/LICENSE) file for more information.
-

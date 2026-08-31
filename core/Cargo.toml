@@ -10,6 +10,7 @@ repository.workspace = true
 chrono.workspace = true
 
 [dependencies]
+anyhow.workspace = true
 apalis.workspace = true
 apalis-redis = "1.0.0-rc.8"
 argon2 = "0.6.0"
@@ -20,6 +21,8 @@ async-graphql = { workspace = true, features = [
     "url",
     "uuid",
 ] }
+bytes = "1.12.1"
+bytesize = "2.7.0"
 cached = { version = "3.1.1", features = [
     "async",
     "redis_store",
@@ -28,12 +31,23 @@ cached = { version = "3.1.1", features = [
 chrono.workspace = true
 convert_case = "0.12.0"
 envconfig.workspace = true
+file-format = { version = "0.29.0", features = [
+    "reader-ebml",
+    "reader-mp4",
+    "reader-pdf",
+    "reader-txt",
+    "reader-xml",
+    "reader-zip"
+] }
 fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
+image = "0.25.10"
 rand = "0.10.2"
 regex = "1.13.1"
+resvg = "0.48.1"
 rust_iso3166 = "0.2.0"
 serde.workspace = true
+sha2 = "0.11.0"
 sqlx = { version = "0.9.0", features = [
     "chrono",
     "postgres",
@@ -45,6 +59,7 @@ strum = { version = "0.28.0", features = ["derive"] }
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+uucore = { version = "0.10.0", features = ["fsext"] }
 uuid.workspace = true
 validator = { version = "0.21.0", features = ["derive"] }
 

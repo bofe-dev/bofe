@@ -1,8 +1,10 @@
 use fluent_templates::{LanguageIdentifier, langid};
 use serde::{Deserialize, Serialize};
 
+mod blob_file_type;
 mod country_code;
 
+pub use blob_file_type::BlobFileType;
 pub use country_code::CountryCode;
 
 use crate::locales::L10n;
