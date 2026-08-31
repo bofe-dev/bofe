@@ -148,7 +148,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn delete_confirmation_with_valid_params_returns_ok() {
-        let confirmation = insert_test_confirmation().await;
+        let confirmation = insert_test_confirmation(None).await;
 
         let result = delete_confirmation(&confirmation).await;
 
@@ -157,7 +157,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn finish_confirmation_with_invalid_code_returns_err() {
-        let confirmation = insert_test_confirmation().await;
+        let confirmation = insert_test_confirmation(None).await;
         let code = fake_name();
 
         let result = finish_confirmation(
@@ -175,7 +175,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_confirmation_by_id_with_valid_params_returns_ok() {
-        let confirmation = insert_test_confirmation().await;
+        let confirmation = insert_test_confirmation(None).await;
 
         let result = get_confirmation_by_id(confirmation.id).await;
 

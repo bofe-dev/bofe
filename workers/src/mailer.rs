@@ -74,6 +74,32 @@ pub async fn send_new_confirmation_email(confirmation: &Confirmation<'_>, code: 
     .await
 }
 
+pub async fn send_new_password_email(user: &User<'_>, password: &str) -> anyhow::Result<()> {
+    let l10n = user.language_code.to_l10n();
+
+    let body_args = HashMap::from([
+        (
+            Cow::Borrowed(KEY_PARAM_USERNAME),
+            FluentValue::String(user.username.clone()),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_PASSWORD),
+            FluentValue::String(Cow::Borrowed(password)),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_SUPPORT_EMAIL),
+            FluentValue::String(Cow::Borrowed(&MAILER_CONFIG.support_email_address)),
+        ),
+    ]);
+
+    send_email(
+        &user.email,
+        &l10n.text(KEY_TEXT_NEW_PASSWORD_EMAIL_SUBJECT),
+        &l10n.text_with_args(KEY_TEXT_NEW_PASSWORD_EMAIL_BODY, &body_args),
+    )
+    .await
+}
+
 pub async fn send_new_session_email(session: &Session<'_>) -> anyhow::Result<()> {
     let user = session.user().await?;
     let l10n = user.language_code.to_l10n();
@@ -97,6 +123,28 @@ pub async fn send_new_session_email(session: &Session<'_>) -> anyhow::Result<()>
         &user.email,
         &l10n.text(KEY_TEXT_NEW_SESSION_EMAIL_SUBJECT),
         &l10n.text_with_args(KEY_TEXT_NEW_SESSION_EMAIL_BODY, &body_args),
+    )
+    .await
+}
+
+pub async fn send_password_changed_email(user: &User<'_>) -> anyhow::Result<()> {
+    let l10n = user.language_code.to_l10n();
+
+    let body_args = HashMap::from([
+        (
+            Cow::Borrowed(KEY_PARAM_USERNAME),
+            FluentValue::String(user.username.clone()),
+        ),
+        (
+            Cow::Borrowed(KEY_PARAM_SUPPORT_EMAIL),
+            FluentValue::String(Cow::Borrowed(&MAILER_CONFIG.support_email_address)),
+        ),
+    ]);
+
+    send_email(
+        &user.email,
+        &l10n.text(KEY_TEXT_PASSWORD_CHANGED_EMAIL_SUBJECT),
+        &l10n.text_with_args(KEY_TEXT_PASSWORD_CHANGED_EMAIL_BODY, &body_args),
     )
     .await
 }

@@ -30,6 +30,14 @@ async fn main() {
             .build(handlers::new_confirmation)
     };
 
+    let new_password_worker = |index| {
+        WorkerBuilder::new(format!("new-password-{index}"))
+            .backend(jobs_storage.new_password.clone())
+            .enable_tracing()
+            .concurrency(1)
+            .build(handlers::new_password)
+    };
+
     let new_session_worker = |index| {
         WorkerBuilder::new(format!("new-session-{index}"))
             .backend(jobs_storage.new_session.clone())
@@ -46,10 +54,20 @@ async fn main() {
             .build(handlers::new_user)
     };
 
+    let password_changed_worker = |index| {
+        WorkerBuilder::new(format!("password-changed-{index}"))
+            .backend(jobs_storage.password_changed.clone())
+            .enable_tracing()
+            .concurrency(1)
+            .build(handlers::password_changed)
+    };
+
     Monitor::new()
         .register(new_confirmation_worker)
+        .register(new_password_worker)
         .register(new_session_worker)
         .register(new_user_worker)
+        .register(password_changed_worker)
         .shutdown_timeout(Duration::from_millis(10000))
         .run_with_signal(async {
             info!("Monitor started");

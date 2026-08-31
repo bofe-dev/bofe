@@ -15,12 +15,14 @@ mod confirmation_commands;
 mod session_commands;
 mod user_commands;
 mod user_email_commands;
+mod user_password_commands;
 
 pub use application_commands::*;
 pub use confirmation_commands::*;
 pub use session_commands::*;
 pub use user_commands::*;
-pub use user_email_commands::*;
+pub(crate) use user_email_commands::*;
+pub(crate) use user_password_commands::*;
 
 use crate::config::CACHE_CONFIG;
 

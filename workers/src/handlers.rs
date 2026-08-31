@@ -4,7 +4,7 @@ use std::str::FromStr;
 use apalis::prelude::BoxDynError;
 
 use bofe_core::commands;
-use bofe_core::jobs::{NewConfirmationJob, NewSessionJob, NewUserJob};
+use bofe_core::jobs::{NewConfirmationJob, NewPasswordJob, NewSessionJob, NewUserJob, PasswordChangedJob};
 
 use crate::ip_geo::IpGeo;
 use crate::mailer::{self, admin_mailer};
@@ -54,6 +54,22 @@ pub async fn new_user(job: NewUserJob) -> Result<(), BoxDynError> {
     let _ = admin_mailer::send_new_user_email(&user).await;
 
     mailer::send_welcome_email(&user).await?;
+
+    Ok(())
+}
+
+pub async fn new_password(job: NewPasswordJob) -> Result<(), BoxDynError> {
+    let user = commands::get_user_by_id(job.user_id).await?;
+
+    mailer::send_new_password_email(&user, &job.password).await?;
+
+    Ok(())
+}
+
+pub async fn password_changed(job: PasswordChangedJob) -> Result<(), BoxDynError> {
+    let user = commands::get_user_by_id(job.user_id).await?;
+
+    mailer::send_password_changed_email(&user).await?;
 
     Ok(())
 }

@@ -1,4 +1,5 @@
-hello = Hola
+-hello = Hola
+-if-you-recognize-this-action = Si reconoces esta acción, puedes ignorar este mensaje.
 -welcome-to-bofe = ¡Bienvenido a Bofe!
 
 new-confirmation-email-body =
@@ -17,6 +18,19 @@ new-confirmation-email-body =
 
 new-confirmation-email-subject = Código de confirmación
 
+new-password-email-body =
+    {-hello} @{$username},
+
+    Tu nueva contraseña es:
+
+    {$password}
+
+    Por favor, manténlo en un lugar seguro y cambialo cuando puedas.
+
+    Si tienes alguna pregunta, por favor contáctanos en la siguiente dirección de correo electrónico: {$support-email}
+
+new-password-email-subject = Contraseña nueva
+
 new-session-email-body =
     {-hello} @{$username},
 
@@ -24,11 +38,22 @@ new-session-email-body =
 
     {$location}
 
-    Si reconoces esta acción, puedes ignorar este mensaje.
+    {-if-you-recognize-this-action}
 
     Si no, por favor contáctanos a la siguiente dirección de correo electrónico: {$support-email}
 
 new-session-subject = Nueva sesión iniciada
+
+password-changed-email-body =
+    {-hello} @{$username},
+
+    Tu contraseña ha sido cambiada.
+
+    {-if-you-recognize-this-action}
+
+    Si no, por favor contáctanos a la siguiente dirección de correo electrónico: {$support-email}
+
+password-changed-email-subject = Contraseña cambiada
 
 welcome-email-body =
     Hola @{$username},
