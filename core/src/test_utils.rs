@@ -71,9 +71,14 @@ pub async fn insert_test_application<'a>() -> Application<'a> {
         .expect("Could not insert application")
 }
 
-pub async fn insert_test_confirmation<'a>() -> Confirmation<'a> {
+pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) -> Confirmation<'a> {
     let user = insert_test_user(None).await;
-    let action = fake_confirmation_action();
+
+    let action = if let Some(action) = action {
+        action
+    } else {
+        fake_confirmation_action()
+    };
 
     commands::insert_confirmation(&user, action)
         .await

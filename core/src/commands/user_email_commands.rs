@@ -33,7 +33,7 @@ pub async fn send_user_email_confirmation<'a>(user: &User<'_>) -> sqlx::Result<C
     insert_confirmation(user, ConfirmationAction::Email).await
 }
 
-pub(crate) async fn set_user_email_confirmed<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
+pub async fn set_user_email_confirmed<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
     let db_pool = crate::db_pool().await;
 
     let updated_user = sqlx::query_as!(
@@ -106,7 +106,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn confirm_user_email_with_invalid_code_returns_err() {
-        let confirmation = insert_test_confirmation().await;
+        let confirmation = insert_test_confirmation(Some(ConfirmationAction::Email)).await;
         let user = confirmation.user().await.unwrap();
 
         let result = confirm_user_email(

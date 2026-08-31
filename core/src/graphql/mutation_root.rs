@@ -5,7 +5,9 @@ use validator::ValidationErrors;
 
 use crate::commands;
 use crate::constants::*;
-use crate::params::{ConfirmationParams, SessionParams, UpdateEmailParams, UserParams};
+use crate::params::{
+    ConfirmationParams, ResetPasswordParams, SessionParams, UpdateEmailParams, UpdatePasswordParams, UserParams,
+};
 
 use super::context::ContextExt;
 use super::guards::{GuestGuard, UserGuard};
@@ -28,6 +30,16 @@ impl MutationRoot {
             .await
             .map(UserObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_EMAIL), None))
+    }
+
+    #[graphql(guard = "GuestGuard")]
+    async fn confirm_password_reset(&self, ctx: &Context<'_>, confirmation_params: ConfirmationParams) -> Result<bool> {
+        let l10n = ctx.l10n();
+
+        commands::confirm_user_password_reset(confirmation_params)
+            .await
+            .map(|_| true)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
     }
 
     #[graphql(guard = "GuestGuard")]
@@ -64,11 +76,12 @@ impl MutationRoot {
     #[graphql(guard = "UserGuard")]
     async fn refresh_session(&self, ctx: &Context<'_>) -> Result<SessionObject<'_>> {
         let session = ctx.session();
+        let l10n = ctx.l10n();
 
         commands::refresh_session(session)
             .await
             .map(SessionObject)
-            .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_REFRESH_SESSION, None))
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_REFRESH_SESSION), None))
     }
 
     #[graphql(guard = "UserGuard")]
@@ -77,6 +90,20 @@ impl MutationRoot {
         let l10n = ctx.l10n();
 
         commands::send_user_email_confirmation(user)
+            .await
+            .map(ConfirmationObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_SEND_CONFIRMATION), None))
+    }
+
+    #[graphql(guard = "GuestGuard")]
+    async fn send_password_reset_confirmation(
+        &self,
+        ctx: &Context<'_>,
+        params: ResetPasswordParams,
+    ) -> Result<ConfirmationObject<'_>> {
+        let l10n = ctx.l10n();
+
+        commands::send_user_password_reset_confirmation(params)
             .await
             .map(ConfirmationObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_SEND_CONFIRMATION), None))
@@ -100,6 +127,17 @@ impl MutationRoot {
             .await
             .map(UserObject)
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_EMAIL), Some(errors)))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_password(&self, ctx: &Context<'_>, params: UpdatePasswordParams) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::update_user_password(user, params)
+            .await
+            .map(UserObject)
+            .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_PASSWORD), Some(errors)))
     }
 }
 

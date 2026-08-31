@@ -10,16 +10,20 @@ use crate::models::{Confirmation, Session, User};
 
 pub struct JobsStorage {
     pub new_confirmation: RedisStorage<NewConfirmationJob>,
+    pub new_password: RedisStorage<NewPasswordJob>,
     pub new_session: RedisStorage<NewSessionJob>,
     pub new_user: RedisStorage<NewUserJob>,
+    pub password_changed: RedisStorage<PasswordChangedJob>,
 }
 
 impl JobsStorage {
     pub(crate) async fn new() -> Self {
         Self {
             new_confirmation: Self::storage().await,
+            new_password: Self::storage().await,
             new_session: Self::storage().await,
             new_user: Self::storage().await,
+            password_changed: Self::storage().await,
         }
     }
 
@@ -42,6 +46,17 @@ impl JobsStorage {
             .expect("Could not store job");
     }
 
+    pub(crate) async fn push_new_password(&self, user: &User<'_>, password: &str) {
+        self.new_password
+            .clone()
+            .push(NewPasswordJob {
+                user_id: user.id,
+                password: password.to_owned(),
+            })
+            .await
+            .expect("Could not store job");
+    }
+
     pub(crate) async fn push_new_session(&self, session: &Session<'_>) {
         self.new_session
             .clone()
@@ -57,6 +72,14 @@ impl JobsStorage {
             .await
             .expect("Could not store job");
     }
+
+    pub(crate) async fn push_password_changed(&self, user: &User<'_>) {
+        self.password_changed
+            .clone()
+            .push(PasswordChangedJob { user_id: user.id })
+            .await
+            .expect("Could not store job");
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -66,11 +89,22 @@ pub struct NewConfirmationJob {
 }
 
 #[derive(Deserialize, Serialize)]
+pub struct NewPasswordJob {
+    pub user_id: Uuid,
+    pub password: String,
+}
+
+#[derive(Deserialize, Serialize)]
 pub struct NewSessionJob {
     pub session_id: Uuid,
 }
 
 #[derive(Deserialize, Serialize)]
 pub struct NewUserJob {
+    pub user_id: Uuid,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct PasswordChangedJob {
     pub user_id: Uuid,
 }
