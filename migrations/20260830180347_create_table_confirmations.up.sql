@@ -10,7 +10,7 @@ CREATE TABLE confirmations (
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NULL,
     CONSTRAINT pkey_confirmations PRIMARY KEY (id),
-    CONSTRAINT fkey_confirmations_to_users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fkey_confirmations_to_users FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE UNIQUE INDEX index_confirmations_on_user_id_action ON confirmations USING btree (user_id, action);

@@ -3,10 +3,8 @@ use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
 use crate::commands;
-use crate::constants::{
-    BLACKLISTED_USERNAMES, ERROR_ALREADY_EXISTS, ERROR_CANT_BE_BLANK, ERROR_IS_INVALID, REGEX_USERNAME,
-};
-use crate::enums::{CountryCode, LanguageCode};
+use crate::constants::*;
+use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
 
 #[derive(Validate)]
 pub struct ApplicationParams {
@@ -31,14 +29,32 @@ pub struct ConfirmationParams {
 }
 
 #[derive(async_graphql::InputObject, Validate)]
+pub struct FolderParams {
+    pub parent_id: Option<Uuid>,
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters"),
+        regex(path = *REGEX_FILE_NAME, message = "Is invalid")
+    )]
+    pub name: String,
+    pub visibility: FileNodeVisibility,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct ResetPasswordParams {
-    #[validate(length(min = 1, max = 255, message = "Must have between 1 and 255 characters"))]
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
     pub username_or_email: String,
 }
 
 #[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct SessionParams {
-    #[validate(length(min = 1, max = 255, message = "Must have between 1 and 255 characters"))]
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
     pub username_or_email: String,
     #[graphql(secret)]
     #[validate(length(min = 1, max = 255, message = "Must have between 1 and 255 characters"))]
@@ -89,7 +105,8 @@ pub(crate) struct UserParams {
     pub full_name: String,
     #[validate(custom(function = "validate_birthdate"))]
     pub birthdate: NaiveDate,
-    pub language_code: Option<LanguageCode>,
+    #[graphql(default_with = "LanguageCode::default()")]
+    pub language_code: LanguageCode,
     pub country_code: CountryCode,
 }
 

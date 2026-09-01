@@ -242,8 +242,7 @@ pub(crate) async fn get_blob_by_id<'a>(id: Uuid) -> sqlx::Result<Blob<'a>> {
     .await
 }
 
-#[allow(dead_code)]
-pub(crate) async fn get_or_insert_blob(content: &Bytes) -> sqlx::Result<Blob<'_>> {
+pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob<'a>> {
     let mut hasher = Sha256::new();
 
     hasher.update(content);
@@ -303,7 +302,7 @@ pub(crate) async fn get_or_insert_blob(content: &Bytes) -> sqlx::Result<Blob<'_>
 
 #[cfg(test)]
 mod tests {
-    use crate::test_utils::fake_uuid;
+    use crate::test_utils::{fake_text_bytes, fake_uuid};
 
     use super::*;
 
@@ -323,5 +322,23 @@ mod tests {
         let result = get_blob_by_id(fake_uuid()).await;
 
         assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn get_or_insert_blob_with_valid_params_returns_ok() {
+        let content = fake_text_bytes();
+
+        let result = get_or_insert_blob(&content).await;
+
+        assert!(result.is_ok());
+
+        let blob = result.unwrap();
+
+        assert_eq!(blob.size_bytes, content.len() as i64);
+        assert!(blob.read().is_ok());
+
+        let blob_content = blob.read().unwrap();
+
+        assert_eq!(blob_content, content);
     }
 }

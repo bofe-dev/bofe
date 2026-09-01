@@ -247,14 +247,14 @@ pub(crate) async fn insert_user<'a>(params: UserParams) -> ValidatorResult<User<
             disabled_at,
             created_at,
             updated_at"#,
-        params.username,                               // $1
-        params.email.to_lowercase(),                   // $2
-        encrypted_password,                            // $3
-        display_name,                                  // $4
-        params.full_name,                              // $5
-        params.birthdate,                              // $6
-        params.language_code.unwrap_or_default() as _, // $7
-        params.country_code as _,                      // $8
+        params.username,             // $1
+        params.email.to_lowercase(), // $2
+        encrypted_password,          // $3
+        display_name,                // $4
+        params.full_name,            // $5
+        params.birthdate,            // $6
+        params.language_code as _,   // $7
+        params.country_code as _,    // $8
     )
     .fetch_one(db_pool)
     .await
@@ -414,7 +414,7 @@ mod tests {
             password,
             full_name: full_name.clone(),
             birthdate,
-            language_code: Some(language_code),
+            language_code,
             country_code,
         })
         .await;
@@ -443,7 +443,7 @@ mod tests {
             password: String::new(),
             full_name: String::new(),
             birthdate,
-            language_code: Some(language_code),
+            language_code,
             country_code,
         })
         .await;
