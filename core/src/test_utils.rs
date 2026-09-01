@@ -1,5 +1,6 @@
 use std::net::IpAddr;
 
+use bytes::Bytes;
 use chrono::{DateTime, NaiveDate, Utc};
 use fake::Fake;
 use fake::faker::chrono::en::DateTimeBefore;
@@ -11,9 +12,9 @@ use strum::IntoEnumIterator;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::enums::{ConfirmationAction, CountryCode, LanguageCode};
-use crate::models::{Application, Confirmation, Session, User};
-use crate::params::{ApplicationParams, SessionParams, UserParams};
+use crate::enums::{ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
+use crate::models::{Application, Blob, Confirmation, FileNode, Session, User};
+use crate::params::{ApplicationParams, FolderParams, SessionParams, UserParams};
 
 pub fn fake_birthdate() -> NaiveDate {
     DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
@@ -29,6 +30,14 @@ pub fn fake_country_code() -> CountryCode {
 
 pub fn fake_email() -> String {
     FreeEmail().fake_with_rng(&mut rand::rng())
+}
+
+pub fn fake_text_bytes() -> Bytes {
+    Bytes::from(fake_name())
+}
+
+pub fn fake_file_node_visibility() -> FileNodeVisibility {
+    FileNodeVisibility::iter().choose(&mut rand::rng()).unwrap()
 }
 
 pub fn fake_ip_addr() -> IpAddr {
@@ -71,6 +80,14 @@ pub async fn insert_test_application<'a>() -> Application<'a> {
         .expect("Could not insert application")
 }
 
+pub async fn insert_test_blob<'a>() -> Blob<'a> {
+    let content = fake_text_bytes();
+
+    commands::get_or_insert_blob(&content)
+        .await
+        .expect("Could not insert blob")
+}
+
 pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) -> Confirmation<'a> {
     let user = insert_test_user(None).await;
 
@@ -83,6 +100,23 @@ pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) ->
     commands::insert_confirmation(&user, action)
         .await
         .expect("Could not insert confirmation")
+}
+
+pub async fn insert_test_folder<'a>() -> FileNode<'a> {
+    let user = insert_test_user(None).await;
+    let name = fake_name();
+    let visibility = fake_file_node_visibility();
+
+    commands::insert_folder(
+        &user,
+        FolderParams {
+            parent_id: None,
+            name,
+            visibility,
+        },
+    )
+    .await
+    .expect("Could not insert folder")
 }
 
 pub async fn insert_test_session<'a>() -> Session<'a> {
@@ -123,7 +157,7 @@ pub async fn insert_test_user<'a>(password: Option<&str>) -> User<'a> {
         password,
         full_name,
         birthdate,
-        language_code: Some(language_code),
+        language_code,
         country_code,
     })
     .await

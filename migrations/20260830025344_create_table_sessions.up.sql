@@ -13,10 +13,8 @@ CREATE TABLE sessions (
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NULL,
     CONSTRAINT pkey_sessions PRIMARY KEY (id),
-    CONSTRAINT fkey_sessions_to_applications FOREIGN KEY (application_id) REFERENCES applications(
-        id
-    ) ON DELETE CASCADE,
-    CONSTRAINT fkey_sessions_to_users FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fkey_sessions_to_applications FOREIGN KEY (application_id) REFERENCES applications(id),
+    CONSTRAINT fkey_sessions_to_users FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE UNIQUE INDEX index_sessions_on_token ON sessions USING btree (token);

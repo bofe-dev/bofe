@@ -17,7 +17,6 @@ pub trait ContextExt {
     #[allow(dead_code)]
     fn session_opt(&self) -> Option<&Session<'_>>;
 
-    #[allow(dead_code)]
     fn user(&self) -> &User<'_>;
 
     fn user_opt(&self) -> Option<&User<'_>>;

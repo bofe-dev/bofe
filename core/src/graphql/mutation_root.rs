@@ -1,42 +1,48 @@
 use async_graphql::dynamic::indexmap::IndexMap;
-use async_graphql::{Context, Error, ErrorExtensions, InputType, Name, Object, Result, Value};
+use async_graphql::{Context, Error, ErrorExtensions, InputType, Name, Object, Result, Upload, Value};
 use convert_case::{Case, Casing};
+use uuid::Uuid;
 use validator::ValidationErrors;
 
 use crate::commands;
 use crate::constants::*;
-use crate::params::{
-    ConfirmationParams, ResetPasswordParams, SessionParams, UpdateEmailParams, UpdatePasswordParams, UserParams,
-};
+use crate::params::*;
 
 use super::context::ContextExt;
 use super::guards::{GuestGuard, UserGuard};
-use super::objects::{ConfirmationObject, SessionObject, UserObject};
+use super::objects::{ConfirmationObject, FileNodeObject, SessionObject, UserObject};
 
 pub struct MutationRoot;
 
 #[Object]
 impl MutationRoot {
     #[graphql(guard = "UserGuard")]
-    async fn confirm_email(
-        &self,
-        ctx: &Context<'_>,
-        confirmation_params: ConfirmationParams,
-    ) -> Result<UserObject<'_>> {
+    async fn confirm_email(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<UserObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
 
-        commands::confirm_user_email(user, confirmation_params)
+        commands::confirm_user_email(user, params)
             .await
             .map(UserObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_EMAIL), None))
     }
 
-    #[graphql(guard = "GuestGuard")]
-    async fn confirm_password_reset(&self, ctx: &Context<'_>, confirmation_params: ConfirmationParams) -> Result<bool> {
+    #[graphql(guard = "UserGuard")]
+    async fn create_folder(&self, ctx: &Context<'_>, params: FolderParams) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
         let l10n = ctx.l10n();
 
-        commands::confirm_user_password_reset(confirmation_params)
+        commands::insert_folder(user, params)
+            .await
+            .map(FileNodeObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER), None))
+    }
+
+    #[graphql(guard = "GuestGuard")]
+    async fn confirm_password_reset(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<bool> {
+        let l10n = ctx.l10n();
+
+        commands::confirm_user_password_reset(params)
             .await
             .map(|_| true)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
@@ -138,6 +144,28 @@ impl MutationRoot {
             .await
             .map(UserObject)
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_PASSWORD), Some(errors)))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn upload_file(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<Uuid>,
+        file: Upload,
+    ) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        let file = file.value(ctx)?;
+
+        let blob = commands::get_or_insert_blob(&file.content)
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE), None))?;
+
+        commands::insert_file(user, parent_id, &blob, &file.filename)
+            .await
+            .map(FileNodeObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE), None))
     }
 }
 

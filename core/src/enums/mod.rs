@@ -21,6 +21,16 @@ pub enum ConfirmationAction {
 
 #[cfg_attr(test, derive(strum::EnumIter, Debug))]
 #[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[sqlx(type_name = "file_node_visibility", rename_all = "lowercase")]
+pub enum FileNodeVisibility {
+    #[default]
+    Private,
+    Users,
+    Public,
+}
+
+#[cfg_attr(test, derive(strum::EnumIter, Debug))]
+#[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[sqlx(type_name = "language_code", rename_all = "lowercase")]
 pub enum LanguageCode {
     #[default]

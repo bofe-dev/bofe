@@ -36,6 +36,7 @@ pub const BLACKLISTED_USERNAMES: [&str; 26] = [
 pub const CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN: &str = "get_application_by_full_token";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
 pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
+pub const CACHE_PREFIX_GET_FILE_NODE_BY_ID: &str = "get_file_node_by_id";
 pub const CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN: &str = "get_session_by_full_token";
 pub const CACHE_PREFIX_GET_SESSION_BY_ID: &str = "get_session_by_id";
 pub const CACHE_PREFIX_GET_USER_BY_ID: &str = "get_user_by_id";
@@ -56,6 +57,7 @@ pub static ERROR_PASSWORD_MUST_CHANGE: LazyLock<ValidationError> = LazyLock::new
 
 pub const KEY_TEXT_FAILED_TO_CONFIRM_EMAIL: &str = "failed-to-confirm-email";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET: &str = "failed-to-confirm-password-reset";
+pub const KEY_TEXT_FAILED_TO_CREATE_FOLDER: &str = "failed-to-create-folder";
 pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
 pub const KEY_TEXT_FAILED_TO_DELETE_SESSION: &str = "failed-to-delete-session";
@@ -63,5 +65,7 @@ pub const KEY_TEXT_FAILED_TO_REFRESH_SESSION: &str = "failed-to-refresh-session"
 pub const KEY_TEXT_FAILED_TO_SEND_CONFIRMATION: &str = "failed-to-send-confirmation";
 pub const KEY_TEXT_FAILED_TO_UPDATE_EMAIL: &str = "failed-to-update-email";
 pub const KEY_TEXT_FAILED_TO_UPDATE_PASSWORD: &str = "failed-to-update-password";
+pub const KEY_TEXT_FAILED_TO_UPLOAD_FILE: &str = "failed-to-upload-file";
 
+pub static REGEX_FILE_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\A[^\/:*?"<>|]+\z"#).unwrap());
 pub static REGEX_USERNAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[-_.]?([[:alnum:]]+[-_.]?)+\z").unwrap());
