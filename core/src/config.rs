@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use bytesize::ByteSize;
 use envconfig::Envconfig;
+use url::Url;
 
 pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
     LazyLock::new(|| ApplicationConfig::init_from_env().unwrap());
@@ -13,6 +14,7 @@ pub(crate) static CONFIRMATION_CONFIG: LazyLock<ConfirmationConfig> =
     LazyLock::new(|| ConfirmationConfig::init_from_env().unwrap());
 pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
     LazyLock::new(|| DatabaseConfig::init_from_env().unwrap());
+pub(crate) static FILE_CONFIG: LazyLock<FileConfig> = LazyLock::new(|| FileConfig::init_from_env().unwrap());
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
 pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfig::init_from_env().unwrap());
@@ -41,8 +43,8 @@ impl ApplicationConfig {
 pub(crate) struct BlobConfig {
     #[envconfig(from = "BLOB_MAX_SIZE_BYTES", default = "104857600")]
     pub max_size_bytes: u64,
-    #[envconfig(from = "BLOB_PATH", default = "./storage/blobs/")]
-    pub path: PathBuf,
+    #[envconfig(from = "BLOB_BASE_PATH", default = "./storage/blobs/")]
+    pub base_path: PathBuf,
 }
 
 impl BlobConfig {
@@ -77,6 +79,12 @@ pub(crate) struct DatabaseConfig {
     pub max_connections: u32,
     #[envconfig(from = "DATABASE_URL", default = "postgres://bofe:bofe@127.0.0.1:5432/bofe_dev")]
     pub url: String,
+}
+
+#[derive(Envconfig)]
+pub(crate) struct FileConfig {
+    #[envconfig(from = "FILE_BASE_URL", default = "http://127.0.0.1:8000/files/")]
+    pub base_url: Url,
 }
 
 #[derive(Envconfig)]

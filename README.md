@@ -62,19 +62,19 @@ With **Bofe** you can upload and manage your files.
 
 | Name                         | Type    | Default                                         | Packages        |
 | ---------------------------- | ------- | ----------------------------------------------- | --------------- |
-| API_ADDRESS                  | String  | 127.0.0.1:8005                                  | api             |
+| API_ADDRESS                  | String  | 127.0.0.1:8000                                  | api             |
 | API_CLIENT_IP_SOURCE         | String  | ConnectInfo                                     | api             |
 | APPLICATION_TOKEN_MIN_LENGTH | Number  | 64                                              | api             |
 | APPLICATION_TOKEN_MAX_LENGTH | Number  | 128                                             | api             |
 | APPLICATION_TTL_SECS         | Number  | 31104000                                        | api             |
 | BLOB_MAX_SIZE_BYTES          | Number  | 104857600                                       | api             |
-| BLOB_PATH                    | String  | ./storage/blobs/                                | api,monitor     |
+| BLOB_BASE_PATH               | String  | ./storage/blobs/                                | api,monitor     |
+| FILE_BASE_URL                | String  | http://127.0.0.1:8000/storage/                  | api             |
 | CACHE_REDIS_URL              | String  | redis://127.0.0.1:6379/0                        | api,monitor     |
 | CACHE_TTL_SECS               | Number  | 3600                                            | api,monitor     |
 | CONFIRMATION_CODE_LENGTH     | Number  | 6                                               | api             |
 | DATABASE_MAX_CONNECTIONS     | Number  | 5                                               | api,monitor     |
 | DATABASE_URL                 | String  | postgres://bofe:bofe@127.0.0.1:5432/bofe_dev    | api,monitor     |
-| IM_DATABASE_URL              | String  | redis://127.0.0.1:6379/2                        | api             |
 | MAILER_ENABLE                | Boolean | false                                           | monitor         |
 | MAILER_SENDER_ADDRESS        | String  | Bofe dev <no-reply@localhost>                   | monitor         |
 | MAILER_SMTP_ADDRESS          | String  | localhost                                       | monitor         |
@@ -86,8 +86,6 @@ With **Bofe** you can upload and manage your files.
 | SESSION_TTL_SECS             | Number  | 2592000                                         | api             |
 | SESSION_TOKEN_MIN_LENGTH     | Number  | 64                                              | api             |
 | SESSION_TOKEN_MAX_LENGTH     | Number  | 128                                             | api             |
-| STORAGE_FONT_PATH            | String  | /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf | api             |
-| STORAGE_URL                  | String  | http://127.0.0.1:8005/storage/                  | api             |
 
 ## License
 

@@ -21,5 +21,6 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tower-http = { version = "0.7.1", features = ["cors", "fs", "trace"] }
+uuid.workspace = true
 tracing.workspace = true
 bofe-core.workspace = true

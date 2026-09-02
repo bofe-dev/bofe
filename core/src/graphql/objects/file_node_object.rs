@@ -1,6 +1,6 @@
-use async_graphql::Error;
 use async_graphql::{ID, Object, Result};
 use chrono::{DateTime, Utc};
+use url::Url;
 
 use crate::enums::FileNodeVisibility;
 use crate::models::FileNode;
@@ -19,15 +19,24 @@ impl FileNodeObject<'_> {
         Ok(self.0.user().await.map(UserObject)?)
     }
 
-    async fn parent(&self) -> Option<Result<FileNodeObject<'_>>> {
-        self.0
-            .parent()
-            .await
-            .map(|parent| parent.map(FileNodeObject).map_err(|e| Error::new(e.to_string())))
+    async fn parent(&self) -> Result<Option<FileNodeObject<'_>>> {
+        Ok(self.0.parent().await?.map(FileNodeObject))
     }
 
     async fn name(&self) -> &str {
         &self.0.name
+    }
+
+    async fn url(&self) -> Result<Option<Url>> {
+        Ok(self.0.url()?)
+    }
+
+    async fn thumbnail_url(
+        &self,
+        #[graphql(default = 256)] width: u16,
+        #[graphql(default = 256)] height: u16,
+    ) -> Result<Option<Url>> {
+        Ok(self.0.thumbnail_url(width, height).await?)
     }
 
     async fn visibility(&self) -> FileNodeVisibility {
