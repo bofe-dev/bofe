@@ -2,28 +2,38 @@ use bytes::Bytes;
 use file_format::FileFormat;
 use serde::{Deserialize, Serialize};
 
-#[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(async_graphql::Enum, sqlx::Type, strum::Display, Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
 #[sqlx(type_name = "blob_file_type")]
 pub enum BlobFileType {
     #[sqlx(rename = "application/pdf")]
+    #[strum(serialize = "application/pdf")]
     ApplicationPdf,
     #[sqlx(rename = "image/gif")]
+    #[strum(serialize = "image/gif")]
     ImageGif,
     #[sqlx(rename = "image/jpeg")]
+    #[strum(serialize = "image/jpeg")]
     ImageJpeg,
     #[sqlx(rename = "image/png")]
+    #[strum(serialize = "image/png")]
     ImagePng,
     #[sqlx(rename = "image/svg+xml")]
+    #[strum(serialize = "image/svg+xml")]
     ImageSvgXml,
     #[sqlx(rename = "image/webp")]
+    #[strum(serialize = "image/webp")]
     ImageWebp,
     #[sqlx(rename = "text/plain")]
+    #[strum(serialize = "text/plain")]
     TextPlain,
     #[sqlx(rename = "video/mp4")]
+    #[strum(serialize = "video/mp4")]
     VideoMp4,
     #[sqlx(rename = "video/ogg")]
+    #[strum(serialize = "video/ogg")]
     VideoOgg,
     #[sqlx(rename = "video/webm")]
+    #[strum(serialize = "video/webm")]
     VideoWebm,
 }
 

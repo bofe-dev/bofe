@@ -102,6 +102,16 @@ pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) ->
         .expect("Could not insert confirmation")
 }
 
+pub async fn insert_test_file<'a>() -> FileNode<'a> {
+    let user = insert_test_user(None).await;
+    let blob = insert_test_blob().await;
+    let name = fake_name();
+
+    commands::insert_file(&user, None, &blob, &name)
+        .await
+        .expect("Could not insert file")
+}
+
 pub async fn insert_test_folder<'a>() -> FileNode<'a> {
     let user = insert_test_user(None).await;
     let name = fake_name();

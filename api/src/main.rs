@@ -1,3 +1,8 @@
+mod config;
+mod constants;
+mod handlers;
+mod helpers;
+
 use std::net::SocketAddr;
 
 use async_graphql::extensions::apollo_persisted_queries::{ApolloPersistedQueries, LruCacheStorage};
@@ -10,10 +15,6 @@ use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-
-mod config;
-mod constants;
-mod handlers;
 
 use crate::config::API_CONFIG;
 use crate::handlers::*;
@@ -43,6 +44,8 @@ async fn main() {
         .route("/", get(get_index))
         .route("/graphql", post(post_graphql))
         .route("/ws", get(get_graphql_ws))
+        .route("/files/{id}", get(get_file))
+        .route("/files/{id}/thumbnail", get(get_file_thumbnail))
         .with_state(graphql_schema)
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer)

@@ -1,8 +1,13 @@
-use async_graphql::{ID, Object};
+use async_graphql::{Context, ID, Object, Result};
 use chrono::{DateTime, NaiveDate, Utc};
+use uuid::Uuid;
 
+use crate::commands;
 use crate::enums::{CountryCode, LanguageCode};
+use crate::graphql::context::ContextExt;
 use crate::models::User;
+
+use super::FileNodeObject;
 
 pub struct UserObject<'a>(pub User<'a>);
 
@@ -42,6 +47,22 @@ impl UserObject<'_> {
 
     async fn country_code(&self) -> CountryCode {
         self.0.country_code
+    }
+
+    async fn all_file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
+        let target_user = ctx.user_opt();
+
+        let parent = if let Some(id) = parent_id {
+            Some(&commands::get_folder_by_user_and_id(&self.0, id).await?)
+        } else {
+            None
+        };
+
+        Ok(commands::get_all_file_nodes(&self.0, parent, target_user)
+            .await?
+            .into_iter()
+            .map(FileNodeObject)
+            .collect())
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

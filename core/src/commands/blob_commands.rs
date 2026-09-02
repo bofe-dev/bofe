@@ -217,9 +217,9 @@ pub(crate) async fn delete_blob(blob: &Blob<'_>) -> sqlx::Result<()> {
 }
 
 fn get_blob_available_space() -> Result<ByteSize, String> {
-    let _ = std::fs::create_dir_all(BLOB_CONFIG.path.clone());
+    let _ = std::fs::create_dir_all(BLOB_CONFIG.base_path.clone());
 
-    let stats = uucore::fsext::statfs(BLOB_CONFIG.path.as_os_str())?;
+    let stats = uucore::fsext::statfs(BLOB_CONFIG.base_path.as_os_str())?;
 
     Ok(ByteSize(stats.f_bavail * stats.f_bsize as u64))
 }

@@ -20,7 +20,7 @@ pub struct Blob<'a> {
 
 impl Blob<'_> {
     pub fn directory(&self) -> PathBuf {
-        BLOB_CONFIG.path.join(format!("{}", self.id))
+        BLOB_CONFIG.base_path.join(format!("{}", self.id))
     }
 
     pub fn path(&self) -> PathBuf {

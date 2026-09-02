@@ -2,21 +2,31 @@ use async_graphql::Data;
 use async_graphql::http::ALL_WEBSOCKET_PROTOCOLS;
 use async_graphql_axum::{GraphQLBatchRequest, GraphQLProtocol, GraphQLResponse, GraphQLWebSocket};
 use axum::Json;
-use axum::extract::{State, WebSocketUpgrade};
+use axum::body::Body;
+use axum::extract::{Path, Query, State, WebSocketUpgrade};
 use axum::http::HeaderMap;
-use axum::http::header::ACCEPT_LANGUAGE;
+use axum::http::header::{CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::response::{IntoResponse, Result};
 use axum_client_ip::ClientIp;
-use axum_extra::TypedHeader;
-use axum_extra::headers::Authorization;
-use axum_extra::headers::authorization::Bearer;
 use serde::Deserialize;
 
 use bofe_core::graphql::GraphqlSchema;
-use bofe_core::locales::L10n;
 use bofe_core::{Info, commands};
+use uuid::Uuid;
 
-use crate::constants::*;
+use crate::constants::{RESPONSE_ERROR_BAD_REQUEST, RESPONSE_ERROR_FORBIDDEN};
+use crate::helpers::{AuthenticationExt, AuthorizationBearer, HeaderMapExt, OrHttpError};
+
+#[derive(Deserialize)]
+pub struct FileQuery {
+    download: Option<bool>,
+}
+
+#[derive(Deserialize)]
+pub struct ThumbnailQuery {
+    width: Option<u16>,
+    height: Option<u16>,
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -25,52 +35,116 @@ struct WsInitialPayload {
     session_token: Option<String>,
 }
 
-trait OrHttpError<T> {
-    #[allow(clippy::result_large_err)]
-    fn or_forbidden(self) -> Result<T>;
+#[allow(clippy::result_large_err)]
+pub async fn get_file(
+    headers: HeaderMap,
+    authorization: Option<AuthorizationBearer>,
+    Path(id): Path<Uuid>,
+    Query(params): Query<FileQuery>,
+) -> Result<impl IntoResponse> {
+    let _ = headers.application_opt().await?;
 
-    #[allow(clippy::result_large_err)]
-    fn or_internal_server_error(self) -> Result<T>;
+    let user_opt = if let Some(session) = authorization.session_opt().await? {
+        Some(&session.user().await.or_internal_server_error()?)
+    } else {
+        None
+    };
 
-    #[allow(clippy::result_large_err)]
-    fn or_unauthorized(self) -> Result<T>;
+    let file = commands::get_file_by_id(id).await.or_not_found()?;
+
+    if !file.is_visible_to(user_opt) {
+        return Err(RESPONSE_ERROR_FORBIDDEN.clone().into());
+    }
+
+    let blob = file
+        .blob()
+        .await
+        .or_internal_server_error()?
+        .or_internal_server_error()?;
+    let content = blob.read().or_internal_server_error()?;
+    let content_len = content.len();
+    let body = Body::from(content);
+
+    let headers = [
+        (CONTENT_TYPE, blob.file_type.to_string()),
+        (CONTENT_LENGTH, content_len.to_string()),
+        (
+            CONTENT_DISPOSITION,
+            format!(
+                "{}; filename=\"{}\"",
+                if params.download == Some(true) {
+                    "attachment"
+                } else {
+                    "inline"
+                },
+                file.name
+            ),
+        ),
+    ];
+
+    Ok((headers, body))
 }
 
-impl<T> OrHttpError<T> for Option<T> {
-    fn or_forbidden(self) -> Result<T> {
-        self.ok_or_else(|| RESPONSE_ERROR_FORBIDDEN.clone().into())
+#[allow(clippy::result_large_err)]
+pub async fn get_file_thumbnail(
+    headers: HeaderMap,
+    authorization: Option<AuthorizationBearer>,
+    Path(id): Path<Uuid>,
+    Query(params): Query<ThumbnailQuery>,
+) -> Result<impl IntoResponse> {
+    let _ = headers.application_opt().await?;
+
+    let user_opt = if let Some(session) = authorization.session_opt().await? {
+        Some(&session.user().await.or_internal_server_error()?)
+    } else {
+        None
+    };
+
+    let file = commands::get_file_by_id(id).await.or_not_found()?;
+
+    if !file.is_visible_to(user_opt) {
+        return Err(RESPONSE_ERROR_FORBIDDEN.clone().into());
     }
 
-    fn or_internal_server_error(self) -> Result<T> {
-        self.ok_or_else(|| RESPONSE_ERROR_INTERNAL_SERVER_ERROR.clone().into())
+    let blob = file
+        .blob()
+        .await
+        .or_internal_server_error()?
+        .or_internal_server_error()?;
+    let file_type = blob.thumbnail_file_type();
+
+    if !file_type.support_thumbnails() {
+        return Err(RESPONSE_ERROR_BAD_REQUEST.clone().into());
     }
 
-    fn or_unauthorized(self) -> Result<T> {
-        self.ok_or_else(|| RESPONSE_ERROR_UNAUTHORIZED.clone().into())
-    }
-}
+    let (width, height) = if let Some(width) = params.width
+        && let Some(height) = params.height
+    {
+        (width, height)
+    } else {
+        (256, 256)
+    };
 
-impl<T, E> OrHttpError<T> for Result<T, E> {
-    fn or_forbidden(self) -> Result<T> {
-        match self {
-            Ok(value) => Ok(value),
-            Err(_) => Err(RESPONSE_ERROR_FORBIDDEN.clone().into()),
-        }
-    }
+    let content = blob.read_thumbnail(width, height).or_internal_server_error()?;
+    let content_len = content.len();
+    let body = Body::from(content);
 
-    fn or_internal_server_error(self) -> Result<T> {
-        match self {
-            Ok(value) => Ok(value),
-            Err(_) => Err(RESPONSE_ERROR_INTERNAL_SERVER_ERROR.clone().into()),
-        }
-    }
+    let headers = [
+        (CONTENT_TYPE, file_type.to_string()),
+        (CONTENT_LENGTH, content_len.to_string()),
+        (
+            CONTENT_DISPOSITION,
+            format!(
+                "inline; filename=\"{}_{}x{}.{}\"",
+                file.name_without_extension(),
+                width,
+                height,
+                file_type.extension()
+            ),
+        ),
+    ];
 
-    fn or_unauthorized(self) -> Result<T> {
-        match self {
-            Ok(value) => Ok(value),
-            Err(_) => Err(RESPONSE_ERROR_UNAUTHORIZED.clone().into()),
-        }
-    }
+    Ok((headers, body))
 }
 
 #[allow(clippy::result_large_err)]
@@ -114,33 +188,16 @@ pub async fn get_index() -> impl IntoResponse {
 pub async fn post_graphql(
     headers: HeaderMap,
     ClientIp(client_ip): ClientIp,
-    authorization: Option<TypedHeader<Authorization<Bearer>>>,
+    authorization: Option<AuthorizationBearer>,
     State(schema): State<GraphqlSchema>,
     batch_request: GraphQLBatchRequest,
 ) -> Result<GraphQLResponse> {
-    let app_token = headers
-        .get(HEADER_X_APP_TOKEN)
-        .or_forbidden()?
-        .to_str()
-        .or_forbidden()?;
-
-    let application = commands::get_application_by_full_token(app_token)
-        .await
-        .or_forbidden()?;
-
-    let l10n = headers
-        .get(ACCEPT_LANGUAGE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|langs| langs.split(',').next())
-        .map(|lang| L10n::from(lang.trim()))
-        .unwrap_or_default();
+    let application = headers.application().await?;
+    let l10n = headers.l10n();
 
     let mut batch_request = batch_request.into_inner().data(application).data(client_ip).data(l10n);
 
-    if let Some(TypedHeader(Authorization(bearer))) = authorization {
-        let token = bearer.token().to_owned();
-
-        let session = commands::get_session_by_full_token(&token).await.or_unauthorized()?;
+    if let Some(session) = authorization.session_opt().await? {
         let user = session.user().await.or_internal_server_error()?;
 
         batch_request = batch_request.data(session).data(user);

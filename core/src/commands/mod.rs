@@ -22,7 +22,7 @@ mod user_password_commands;
 pub use application_commands::*;
 pub(crate) use blob_commands::*;
 pub use confirmation_commands::*;
-pub(crate) use file_node_commands::*;
+pub use file_node_commands::*;
 pub use session_commands::*;
 pub use user_commands::*;
 pub(crate) use user_email_commands::*;

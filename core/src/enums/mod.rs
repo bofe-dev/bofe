@@ -29,6 +29,16 @@ pub enum FileNodeVisibility {
     Public,
 }
 
+impl FileNodeVisibility {
+    pub fn is_allowed_for_child(&self, visibility: Self) -> bool {
+        match self {
+            Self::Private => visibility == Self::Private,
+            Self::Users => [Self::Private, Self::Users].contains(&visibility),
+            Self::Public => true,
+        }
+    }
+}
+
 #[cfg_attr(test, derive(strum::EnumIter, Debug))]
 #[derive(async_graphql::Enum, sqlx::Type, Clone, Copy, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[sqlx(type_name = "language_code", rename_all = "lowercase")]
