@@ -6,4 +6,5 @@ failed-to-delete-session = Failed to delete session
 failed-to-refresh-session = Failed to refresh session
 failed-to-send-confirmation = Failed to send confirmation
 failed-to-update-email = Failed to update email
+failed-to-update-file-node = Failed to update file node
 failed-to-update-password = Failed to update password

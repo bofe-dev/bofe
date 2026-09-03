@@ -2,12 +2,18 @@ use cached::{AsyncRedisCache, concurrent_cached};
 use uuid::Uuid;
 use validator::{Validate, ValidateRegex, ValidationErrors};
 
-use crate::constants::{CACHE_PREFIX_GET_FILE_NODE_BY_ID, ERROR_IS_INVALID, REGEX_FILE_NAME};
+use crate::constants::{CACHE_PREFIX_GET_FILE_NODE_BY_ID, ERROR_ALREADY_EXISTS, ERROR_IS_INVALID, REGEX_FILE_NAME};
 use crate::enums::FileNodeVisibility;
 use crate::models::{Blob, FileNode, User};
-use crate::params::FolderParams;
+use crate::params::{FolderParams, UpdateFileNodeParams};
 
-use super::{OrValidationErrors, ValidationErrorsExt, ValidatorResult, redis_cache_store};
+use super::{AsyncRedisCacheExt, OrValidationErrors, ValidationErrorsExt, ValidatorResult, redis_cache_store};
+
+async fn delete_file_node_cache(file_node: &FileNode<'_>) {
+    GET_FILE_NODE_BY_ID
+        .cache_delete(CACHE_PREFIX_GET_FILE_NODE_BY_ID, &file_node.id)
+        .await;
+}
 
 async fn file_node_name_exists(user: &User<'_>, parent: Option<&FileNode<'_>>, name: &str) -> bool {
     let db_pool = crate::db_pool().await;
@@ -88,6 +94,16 @@ async fn get_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     .await
 }
 
+pub(crate) async fn get_file_node_by_user_and_id<'a>(user: &User<'_>, id: Uuid) -> sqlx::Result<FileNode<'a>> {
+    let file_node = get_file_node_by_id(id).await?;
+
+    if user.id != file_node.user_id {
+        return Err(sqlx::Error::RowNotFound);
+    }
+
+    Ok(file_node)
+}
+
 pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     let file_node = get_file_node_by_id(id).await?;
 
@@ -117,6 +133,7 @@ pub(crate) async fn get_folder_by_user_and_id<'a>(user: &User<'_>, id: Uuid) -> 
 
     Ok(file_node)
 }
+
 async fn insert_file_node<'a>(
     user: &User<'_>,
     parent: Option<&FileNode<'_>>,
@@ -223,6 +240,52 @@ async fn suggest_file_node_name(user: &User<'_>, parent: Option<&FileNode<'_>>, 
     }
 
     name.to_owned()
+}
+
+pub(crate) async fn update_file_node<'a>(
+    file_node: &FileNode<'_>,
+    params: UpdateFileNodeParams,
+) -> ValidatorResult<FileNode<'a>> {
+    params.validate()?;
+
+    let user = file_node.user().await.or_validation_errors()?;
+    let parent = file_node.parent().await.or_validation_errors()?;
+    let name = params.name.trim();
+
+    if file_node_name_exists(&user, parent.as_ref(), name).await {
+        return Err(ValidationErrors::with("name", ERROR_ALREADY_EXISTS.clone()));
+    }
+
+    if let Some(parent) = parent
+        && !parent.visibility.is_allowed_for_child(params.visibility)
+    {
+        return Err(ValidationErrors::with("visibility", ERROR_IS_INVALID.clone()));
+    }
+
+    let db_pool = crate::db_pool().await;
+
+    let updated_file_node = sqlx::query_as!(
+        FileNode,
+        r#"UPDATE file_nodes SET name = $2, visibility = $3 WHERE id = $1 RETURNING
+            id,
+            user_id,
+            parent_id,
+            blob_id,
+            name,
+            visibility AS "visibility!: FileNodeVisibility",
+            created_at,
+            updated_at"#,
+        file_node.id,           // $1
+        name,                   // $2
+        params.visibility as _, // $3
+    )
+    .fetch_one(db_pool)
+    .await
+    .or_validation_errors()?;
+
+    delete_file_node_cache(file_node).await;
+
+    Ok(updated_file_node)
 }
 
 #[cfg(test)]
@@ -414,6 +477,47 @@ mod tests {
                 parent_id: Some(parent.id),
                 name,
                 visibility: parent.visibility,
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_with_valid_params_returns_ok() {
+        let file_node = insert_test_folder().await;
+        let name = fake_name();
+        let visibility = fake_file_node_visibility();
+
+        let result = update_file_node(
+            &file_node,
+            UpdateFileNodeParams {
+                name: name.clone(),
+                visibility,
+            },
+        )
+        .await;
+
+        assert!(result.is_ok());
+
+        let updated_file_node = result.unwrap();
+
+        assert_eq!(updated_file_node.id, file_node.id);
+        assert_eq!(updated_file_node.name, name);
+        assert_eq!(updated_file_node.visibility, visibility);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_with_empty_name_returns_err() {
+        let file_node = insert_test_folder().await;
+        let visibility = fake_file_node_visibility();
+
+        let result = update_file_node(
+            &file_node,
+            UpdateFileNodeParams {
+                name: String::new(),
+                visibility,
             },
         )
         .await;

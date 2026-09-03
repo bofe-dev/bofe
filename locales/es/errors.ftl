@@ -6,4 +6,5 @@ failed-to-delete-session = Error al eliminar sesión
 failed-to-refresh-session = Error al refrescar sesión
 failed-to-send-confirmation = Error al enviar confirmación
 failed-to-update-email = Error al actualizar correo electrónico
+failed-to-update-file-node = Error al actualizar nodo de archivo
 failed-to-update-password = Error al actualizar contraseña

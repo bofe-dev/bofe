@@ -147,6 +147,26 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
+    async fn update_file_node(
+        &self,
+        ctx: &Context<'_>,
+        id: Uuid,
+        params: UpdateFileNodeParams,
+    ) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        let file_node = commands::get_file_node_by_user_and_id(user, id)
+            .await
+            .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE, None))?;
+
+        commands::update_file_node(&file_node, params)
+            .await
+            .map(FileNodeObject)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
     async fn upload_file(
         &self,
         ctx: &Context<'_>,

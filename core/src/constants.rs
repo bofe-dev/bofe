@@ -63,7 +63,8 @@ pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
 pub const KEY_TEXT_FAILED_TO_DELETE_SESSION: &str = "failed-to-delete-session";
 pub const KEY_TEXT_FAILED_TO_REFRESH_SESSION: &str = "failed-to-refresh-session";
 pub const KEY_TEXT_FAILED_TO_SEND_CONFIRMATION: &str = "failed-to-send-confirmation";
-pub const KEY_TEXT_FAILED_TO_UPDATE_EMAIL: &str = "failed-to-update-email";
+pub const KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE: &str = "failed-to-update-email";
+pub const KEY_TEXT_FAILED_TO_UPDATE_EMAIL: &str = "failed-to-update-file-node";
 pub const KEY_TEXT_FAILED_TO_UPDATE_PASSWORD: &str = "failed-to-update-password";
 pub const KEY_TEXT_FAILED_TO_UPLOAD_FILE: &str = "failed-to-upload-file";
 
