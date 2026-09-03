@@ -82,6 +82,17 @@ pub(crate) struct UpdatePasswordParams {
 }
 
 #[derive(async_graphql::InputObject, Validate)]
+pub struct UpdateFileNodeParams {
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters"),
+        regex(path = *REGEX_FILE_NAME, message = "Is invalid")
+    )]
+    pub name: String,
+    pub visibility: FileNodeVisibility,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct UserParams {
     #[validate(
         length(min = 3, max = 16, message = "Must have between 3 and 16 characters"),
