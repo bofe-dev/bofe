@@ -5,7 +5,7 @@
 new-confirmation-email-body =
     {-hello} @{$username},
 
-    Use este código para {$action
+    Use este código para {$action ->
         [confirm_your_email] confirmar tu correo electrónico
         [confirm_your_login] confirmar tu inicio de sesión
         [reset_your_password] restablecer tu contraseña

@@ -14,7 +14,7 @@ new-confirmation-email-body =
 
     {$code}
 
-    If you don't recognize this action, you can ignore this message.
+    If you don’t recognize this action, you can ignore this message.
 
 new-confirmation-email-subject = Confirmation code
 

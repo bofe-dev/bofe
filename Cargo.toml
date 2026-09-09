@@ -3,7 +3,7 @@ resolver = "3"
 members = ["api", "cli", "core", "workers"]
 
 [workspace.package]
-version = "0.0.0-alpha.30"
+version = "0.0.0-alpha.25"
 edition = "2024"
 authors = ["Javier E. <jaedns@gmail.com>"]
 homepage = "https://about.bofe.app"
