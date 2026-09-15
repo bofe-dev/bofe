@@ -156,7 +156,7 @@ impl MutationRoot {
         let user = ctx.user();
         let l10n = ctx.l10n();
 
-        let file_node = commands::get_file_node_by_user_and_id(user, id)
+        let file_node = commands::get_file_node_by_user_and_id(user, id, Some(user))
             .await
             .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE, None))?;
 

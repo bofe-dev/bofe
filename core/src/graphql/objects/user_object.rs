@@ -49,20 +49,28 @@ impl UserObject<'_> {
         self.0.country_code
     }
 
-    async fn all_file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
+    async fn file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
         let target_user = ctx.user_opt();
 
         let parent = if let Some(id) = parent_id {
-            Some(&commands::get_folder_by_user_and_id(&self.0, id).await?)
+            Some(&commands::get_folder_by_user_and_id(&self.0, id, target_user).await?)
         } else {
             None
         };
 
-        Ok(commands::get_all_file_nodes(&self.0, parent, target_user)
+        Ok(commands::get_file_nodes(&self.0, parent, target_user)
             .await?
             .into_iter()
             .map(FileNodeObject)
             .collect())
+    }
+
+    async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
+        let target_user = ctx.user_opt();
+
+        Ok(commands::get_file_node_by_user_and_id(&self.0, id, target_user)
+            .await
+            .map(FileNodeObject)?)
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

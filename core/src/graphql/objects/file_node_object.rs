@@ -2,7 +2,7 @@ use async_graphql::{ID, Object, Result};
 use chrono::{DateTime, Utc};
 use url::Url;
 
-use crate::enums::FileNodeVisibility;
+use crate::enums::{BlobFileType, FileNodeVisibility};
 use crate::models::FileNode;
 
 use super::UserObject;
@@ -41,6 +41,18 @@ impl FileNodeObject<'_> {
 
     async fn visibility(&self) -> FileNodeVisibility {
         self.0.visibility
+    }
+
+    async fn file_type(&self) -> Result<Option<BlobFileType>> {
+        Ok(self.0.file_type().await?)
+    }
+
+    async fn is_file(&self) -> bool {
+        self.0.is_file()
+    }
+
+    async fn is_folder(&self) -> bool {
+        self.0.is_folder()
     }
 
     async fn created_at(&self) -> DateTime<Utc> {
