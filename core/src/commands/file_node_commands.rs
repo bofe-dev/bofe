@@ -20,7 +20,10 @@ async fn file_node_name_exists(user: &User<'_>, parent: Option<&FileNode<'_>>, n
     let parent_id = parent.map(|p| p.id);
 
     sqlx::query!(
-        "SELECT id FROM file_nodes WHERE trashed_at IS NULL AND user_id = $1 AND parent_id = $2 AND LOWER(name) = $3
+        "SELECT id FROM file_nodes
+        WHERE
+            trashed_at IS NULL
+            AND user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL)) AND LOWER(name) = $3
         LIMIT 1",
         user.id,             // $1
         parent_id,           // $2
@@ -31,7 +34,7 @@ async fn file_node_name_exists(user: &User<'_>, parent: Option<&FileNode<'_>>, n
     .is_ok()
 }
 
-pub(crate) async fn get_all_file_nodes<'a>(
+pub(crate) async fn get_file_nodes<'a>(
     user: &User<'_>,
     parent: Option<&FileNode<'_>>,
     target_user: Option<&User<'_>>,
@@ -57,7 +60,7 @@ pub(crate) async fn get_all_file_nodes<'a>(
             updated_at
         FROM file_nodes
         WHERE
-            user_id = $1 AND parent_id = $2
+            user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL))
             AND CASE visibility WHEN 'public' THEN TRUE WHEN 'users' THEN $3::uuid IS NOT NULL ELSE user_id = $3 END
         ORDER BY CASE WHEN blob_id IS NULL THEN 0 ELSE 1 END ASC, name ASC"#,
         user.id,        // $1
@@ -94,10 +97,14 @@ async fn get_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     .await
 }
 
-pub(crate) async fn get_file_node_by_user_and_id<'a>(user: &User<'_>, id: Uuid) -> sqlx::Result<FileNode<'a>> {
+pub(crate) async fn get_file_node_by_user_and_id<'a>(
+    user: &User<'_>,
+    id: Uuid,
+    target_user: Option<&User<'_>>,
+) -> sqlx::Result<FileNode<'a>> {
     let file_node = get_file_node_by_id(id).await?;
 
-    if user.id != file_node.user_id {
+    if user.id != file_node.user_id || !file_node.is_visible_to(target_user) {
         return Err(sqlx::Error::RowNotFound);
     }
 
@@ -124,10 +131,14 @@ pub(crate) async fn get_folder_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>>
     Ok(file_node)
 }
 
-pub(crate) async fn get_folder_by_user_and_id<'a>(user: &User<'_>, id: Uuid) -> sqlx::Result<FileNode<'a>> {
-    let file_node = get_folder_by_id(id).await?;
+pub(crate) async fn get_folder_by_user_and_id<'a>(
+    user: &User<'_>,
+    id: Uuid,
+    target_user: Option<&User<'_>>,
+) -> sqlx::Result<FileNode<'a>> {
+    let file_node = get_file_node_by_user_and_id(user, id, target_user).await?;
 
-    if user.id != file_node.user_id {
+    if file_node.is_file() {
         return Err(sqlx::Error::RowNotFound);
     }
 
@@ -183,7 +194,7 @@ pub(crate) async fn insert_file<'a>(
 ) -> ValidatorResult<FileNode<'a>> {
     let parent = if let Some(parent_id) = parent_id {
         Some(
-            &get_folder_by_user_and_id(user, parent_id)
+            &get_folder_by_user_and_id(user, parent_id, Some(user))
                 .await
                 .or_validation_errors_with("parent_id", ERROR_IS_INVALID.clone())?,
         )
@@ -205,7 +216,7 @@ pub(crate) async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> 
 
     let parent = if let Some(parent_id) = params.parent_id {
         Some(
-            &get_folder_by_user_and_id(user, parent_id)
+            &get_folder_by_user_and_id(user, parent_id, Some(user))
                 .await
                 .or_validation_errors_with("parent_id", ERROR_IS_INVALID.clone())?,
         )
@@ -295,30 +306,32 @@ mod tests {
     use super::*;
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn get_all_file_nodes_with_valid_params_returns_ok() {
-        let parent = insert_test_folder().await;
+    async fn get_file_nodes_with_valid_params_returns_ok() {
+        let parent = insert_test_folder(None).await;
         let user = parent.user().await.unwrap();
+        insert_test_folder(Some(&parent)).await;
 
-        let result = get_all_file_nodes(&user, Some(&parent), Some(&user)).await;
+        let result = get_file_nodes(&user, Some(&parent), Some(&user)).await;
 
         assert!(result.is_ok());
 
         let all_file_nodes = result.unwrap();
 
-        assert!(all_file_nodes.is_empty());
+        assert_eq!(all_file_nodes.len(), 1);
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn get_all_file_nodes_with_no_parent_returns_ok() {
-        let user = insert_test_user(None).await;
+    async fn get_file_nodes_with_no_parent_returns_ok() {
+        let folder = insert_test_folder(None).await;
+        let user = folder.user().await.unwrap();
 
-        let result = get_all_file_nodes(&user, None, Some(&user)).await;
+        let result = get_file_nodes(&user, None, Some(&user)).await;
 
         assert!(result.is_ok());
 
         let all_file_nodes = result.unwrap();
 
-        assert!(all_file_nodes.is_empty());
+        assert_eq!(all_file_nodes.len(), 1);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -336,7 +349,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_file_by_id_with_folder_id_returns_err() {
-        let folder = insert_test_folder().await;
+        let folder = insert_test_folder(None).await;
 
         let result = get_file_by_id(folder.id).await;
 
@@ -345,10 +358,10 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_folder_by_user_and_id_with_valid_params_returns_ok() {
-        let folder = insert_test_folder().await;
+        let folder = insert_test_folder(None).await;
         let user = folder.user().await.unwrap();
 
-        let result = get_folder_by_user_and_id(&user, folder.id).await;
+        let result = get_folder_by_user_and_id(&user, folder.id, Some(&user)).await;
 
         let returned_folder = result.unwrap();
 
@@ -359,16 +372,16 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn get_folder_by_user_and_id_with_invalid_user_returns_err() {
         let user = insert_test_user(None).await;
-        let folder = insert_test_folder().await;
+        let folder = insert_test_folder(None).await;
 
-        let result = get_folder_by_user_and_id(&user, folder.id).await;
+        let result = get_folder_by_user_and_id(&user, folder.id, Some(&user)).await;
 
         assert!(result.is_err());
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_file_with_valid_params_returns_ok() {
-        let parent = insert_test_folder().await;
+        let parent = insert_test_folder(None).await;
         let user = parent.user().await.unwrap();
         let blob = insert_test_blob().await;
         let name = fake_name();
@@ -404,7 +417,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_file_with_invalid_parent_returns_err() {
         let user = insert_test_user(None).await;
-        let parent = insert_test_folder().await;
+        let parent = insert_test_folder(None).await;
         let blob = insert_test_blob().await;
         let name = fake_name();
 
@@ -415,7 +428,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_folder_with_valid_params_returns_ok() {
-        let parent = insert_test_folder().await;
+        let parent = insert_test_folder(None).await;
         let user = parent.user().await.unwrap();
         let name = fake_name();
 
@@ -468,7 +481,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_folder_with_invalid_parent_returns_err() {
         let user = insert_test_user(None).await;
-        let parent = insert_test_folder().await;
+        let parent = insert_test_folder(None).await;
         let name = fake_name();
 
         let result = insert_folder(
@@ -486,7 +499,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn update_file_node_with_valid_params_returns_ok() {
-        let file_node = insert_test_folder().await;
+        let file_node = insert_test_folder(None).await;
         let name = fake_name();
         let visibility = fake_file_node_visibility();
 
@@ -510,7 +523,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn update_file_node_with_empty_name_returns_err() {
-        let file_node = insert_test_folder().await;
+        let file_node = insert_test_folder(None).await;
         let visibility = fake_file_node_visibility();
 
         let result = update_file_node(

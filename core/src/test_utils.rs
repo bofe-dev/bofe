@@ -112,15 +112,19 @@ pub async fn insert_test_file<'a>() -> FileNode<'a> {
         .expect("Could not insert file")
 }
 
-pub async fn insert_test_folder<'a>() -> FileNode<'a> {
-    let user = insert_test_user(None).await;
+pub async fn insert_test_folder<'a>(parent: Option<&FileNode<'_>>) -> FileNode<'a> {
+    let (user, parent_id, visibility) = if let Some(parent) = parent {
+        (parent.user().await.unwrap(), Some(parent.id), parent.visibility)
+    } else {
+        (insert_test_user(None).await, None, fake_file_node_visibility())
+    };
+
     let name = fake_name();
-    let visibility = fake_file_node_visibility();
 
     commands::insert_folder(
         &user,
         FolderParams {
-            parent_id: None,
+            parent_id,
             name,
             visibility,
         },
