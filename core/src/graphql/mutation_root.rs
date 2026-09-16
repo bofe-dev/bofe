@@ -71,12 +71,41 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
+    async fn delete_file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        let file_node = commands::get_file_node_by_user_and_id(user, id, Some(user))
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_DELETE_FILE_NODE), None))?;
+
+        commands::delete_file_node(&file_node)
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_DELETE_FILE_NODE), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
     async fn delete_session(&self, ctx: &Context<'_>) -> Result<bool> {
         let session = ctx.session();
+        let l10n = ctx.l10n();
 
         commands::delete_session(session)
             .await
-            .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_DELETE_SESSION, None))
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_DELETE_SESSION), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn move_file_node_to_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        let file_node = commands::get_file_node_by_user_and_id(user, id, Some(user))
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH), None))?;
+
+        commands::move_file_node_to_trash(&file_node)
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH), None))
     }
 
     #[graphql(guard = "UserGuard")]
@@ -88,6 +117,20 @@ impl MutationRoot {
             .await
             .map(SessionObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_REFRESH_SESSION), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn restore_file_node_from_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        let file_node = commands::get_trashed_file_node_by_user_and_id(user, id)
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH), None))?;
+
+        commands::restore_file_node_from_trash(&file_node)
+            .await
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH), None))
     }
 
     #[graphql(guard = "UserGuard")]
