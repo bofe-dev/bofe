@@ -41,6 +41,7 @@ file-format = { version = "0.29.0", features = [
 ] }
 fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
+futures = "0.3.34"
 image = "0.25.10"
 rand = "0.10.2"
 regex = "1.13.1"

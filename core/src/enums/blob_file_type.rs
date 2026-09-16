@@ -43,8 +43,6 @@ impl TryFrom<&Bytes> for BlobFileType {
     fn try_from(value: &Bytes) -> Result<Self, Self::Error> {
         let file_format = FileFormat::from_bytes(value);
 
-        println!("FILE FORMAT: {:?}", file_format);
-
         match file_format {
             FileFormat::GraphicsInterchangeFormat => Ok(Self::ImageGif),
             FileFormat::JointPhotographicExpertsGroup => Ok(Self::ImageJpeg),

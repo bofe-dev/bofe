@@ -688,6 +688,7 @@ dependencies = [
  "file-format",
  "fluent-bundle",
  "fluent-templates",
+ "futures",
  "image",
  "rand 0.10.2",
  "regex",

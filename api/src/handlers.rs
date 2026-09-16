@@ -37,12 +37,12 @@ struct WsInitialPayload {
 
 #[allow(clippy::result_large_err)]
 pub async fn get_file(
-    headers: HeaderMap,
+    req_headers: HeaderMap,
     authorization: Option<AuthorizationBearer>,
     Path(id): Path<Uuid>,
     Query(params): Query<FileQuery>,
 ) -> Result<impl IntoResponse> {
-    let _ = headers.application_opt().await?;
+    let _ = req_headers.application_opt().await?;
 
     let user_opt = if let Some(session) = authorization.session_opt().await? {
         Some(&session.user().await.or_internal_server_error()?)
@@ -65,7 +65,7 @@ pub async fn get_file(
     let content_len = content.len();
     let body = Body::from(content);
 
-    let headers = [
+    let resp_headers = [
         (CONTENT_TYPE, blob.file_type.to_string()),
         (CONTENT_LENGTH, content_len.to_string()),
         (
@@ -82,17 +82,17 @@ pub async fn get_file(
         ),
     ];
 
-    Ok((headers, body))
+    Ok((resp_headers, body))
 }
 
 #[allow(clippy::result_large_err)]
 pub async fn get_file_thumbnail(
-    headers: HeaderMap,
+    req_headers: HeaderMap,
     authorization: Option<AuthorizationBearer>,
     Path(id): Path<Uuid>,
     Query(params): Query<ThumbnailQuery>,
 ) -> Result<impl IntoResponse> {
-    let _ = headers.application_opt().await?;
+    let _ = req_headers.application_opt().await?;
 
     let user_opt = if let Some(session) = authorization.session_opt().await? {
         Some(&session.user().await.or_internal_server_error()?)
@@ -129,7 +129,7 @@ pub async fn get_file_thumbnail(
     let content_len = content.len();
     let body = Body::from(content);
 
-    let headers = [
+    let res_headers = [
         (CONTENT_TYPE, file_type.to_string()),
         (CONTENT_LENGTH, content_len.to_string()),
         (
@@ -144,7 +144,7 @@ pub async fn get_file_thumbnail(
         ),
     ];
 
-    Ok((headers, body))
+    Ok((res_headers, body))
 }
 
 #[allow(clippy::result_large_err)]
@@ -186,14 +186,14 @@ pub async fn get_index() -> impl IntoResponse {
 
 #[allow(clippy::result_large_err)]
 pub async fn post_graphql(
-    headers: HeaderMap,
+    req_headers: HeaderMap,
     ClientIp(client_ip): ClientIp,
     authorization: Option<AuthorizationBearer>,
     State(schema): State<GraphqlSchema>,
     batch_request: GraphQLBatchRequest,
 ) -> Result<GraphQLResponse> {
-    let application = headers.application().await?;
-    let l10n = headers.l10n();
+    let application = req_headers.application().await?;
+    let l10n = req_headers.l10n();
 
     let mut batch_request = batch_request.into_inner().data(application).data(client_ip).data(l10n);
 
