@@ -14,16 +14,18 @@ use bofe_core::graphql::GraphqlSchema;
 use bofe_core::{Info, commands};
 use uuid::Uuid;
 
-use crate::constants::{RESPONSE_ERROR_BAD_REQUEST, RESPONSE_ERROR_FORBIDDEN};
+use crate::constants::RESPONSE_ERROR_BAD_REQUEST;
 use crate::helpers::{AuthenticationExt, AuthorizationBearer, HeaderMapExt, OrHttpError};
 
 #[derive(Deserialize)]
 pub struct FileQuery {
+    token: String,
     download: Option<bool>,
 }
 
 #[derive(Deserialize)]
 pub struct ThumbnailQuery {
+    token: String,
     width: Option<u16>,
     height: Option<u16>,
 }
@@ -36,27 +38,15 @@ struct WsInitialPayload {
 }
 
 #[allow(clippy::result_large_err)]
-pub async fn get_file(
-    req_headers: HeaderMap,
-    authorization: Option<AuthorizationBearer>,
-    Path(id): Path<Uuid>,
-    Query(params): Query<FileQuery>,
-) -> Result<impl IntoResponse> {
-    let _ = req_headers.application_opt().await?;
+pub async fn get_file(Path(id): Path<Uuid>, Query(params): Query<FileQuery>) -> Result<impl IntoResponse> {
+    let file_node = commands::get_file_by_id(id).await.or_not_found()?;
+    let _ = commands::get_file_access_by_token(&params.token)
+        .await
+        .or_forbidden()?
+        .with_file_node(&file_node)
+        .or_forbidden()?;
 
-    let user_opt = if let Some(session) = authorization.session_opt().await? {
-        Some(&session.user().await.or_internal_server_error()?)
-    } else {
-        None
-    };
-
-    let file = commands::get_file_by_id(id).await.or_not_found()?;
-
-    if !file.is_visible_to(user_opt) {
-        return Err(RESPONSE_ERROR_FORBIDDEN.clone().into());
-    }
-
-    let blob = file
+    let blob = file_node
         .blob()
         .await
         .or_internal_server_error()?
@@ -77,7 +67,7 @@ pub async fn get_file(
                 } else {
                     "inline"
                 },
-                file.name
+                file_node.name
             ),
         ),
     ];
@@ -87,26 +77,17 @@ pub async fn get_file(
 
 #[allow(clippy::result_large_err)]
 pub async fn get_file_thumbnail(
-    req_headers: HeaderMap,
-    authorization: Option<AuthorizationBearer>,
     Path(id): Path<Uuid>,
     Query(params): Query<ThumbnailQuery>,
 ) -> Result<impl IntoResponse> {
-    let _ = req_headers.application_opt().await?;
+    let file_node = commands::get_file_by_id(id).await.or_not_found()?;
+    let _ = commands::get_file_access_by_token(&params.token)
+        .await
+        .or_forbidden()?
+        .with_file_node(&file_node)
+        .or_forbidden()?;
 
-    let user_opt = if let Some(session) = authorization.session_opt().await? {
-        Some(&session.user().await.or_internal_server_error()?)
-    } else {
-        None
-    };
-
-    let file = commands::get_file_by_id(id).await.or_not_found()?;
-
-    if !file.is_visible_to(user_opt) {
-        return Err(RESPONSE_ERROR_FORBIDDEN.clone().into());
-    }
-
-    let blob = file
+    let blob = file_node
         .blob()
         .await
         .or_internal_server_error()?
@@ -136,7 +117,7 @@ pub async fn get_file_thumbnail(
             CONTENT_DISPOSITION,
             format!(
                 "inline; filename=\"{}_{}x{}.{}\"",
-                file.name_without_extension(),
+                file_node.name_without_extension(),
                 width,
                 height,
                 file_type.extension()
