@@ -20,6 +20,7 @@ pub type AuthorizationBearer = TypedHeader<Authorization<Bearer>>;
 pub trait HeaderMapExt {
     async fn application<'a>(&self) -> Result<Application<'a>>;
 
+    #[allow(dead_code)]
     async fn application_opt<'a>(&self) -> Result<Option<Application<'a>>>;
 
     fn l10n(&self) -> L10n;

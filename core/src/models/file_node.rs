@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use url::Url;
 use uuid::Uuid;
 
-use crate::config::FILE_CONFIG;
 use crate::enums::FileNodeVisibility;
 use crate::{commands, enums::BlobFileType};
 
@@ -53,28 +52,12 @@ impl FileNode<'_> {
         self.name.split('.').collect::<Vec<&str>>()[0]
     }
 
-    pub fn url(&self) -> Result<Option<Url>, url::ParseError> {
-        Ok(if self.is_file() {
-            Some(FILE_CONFIG.base_url.join(&format!("{}/", self.id))?)
-        } else {
-            None
-        })
+    pub async fn url(&self, user: Option<&User<'_>>, can_write: bool) -> anyhow::Result<Option<Url>> {
+        commands::get_file_url(user, self, can_write).await
     }
 
-    pub async fn thumbnail_url(&self, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
-        Ok(
-            if let Some(url) = self.url()?
-                && self
-                    .file_type()
-                    .await?
-                    .map(|file_type| file_type.support_thumbnails())
-                    .unwrap_or_default()
-            {
-                Some(url.join(&format!("thumbnail/?width={width}&height={height}"))?)
-            } else {
-                None
-            },
-        )
+    pub async fn thumbnail_url(&self, user: Option<&User<'_>>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
+        commands::get_file_thumbnail_url(user, self, width, height).await
     }
 
     pub fn is_file(&self) -> bool {

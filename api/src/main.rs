@@ -9,6 +9,10 @@ use async_graphql::extensions::apollo_persisted_queries::{ApolloPersistedQueries
 use async_graphql::extensions::{ApolloTracing, Logger};
 use axum::Router;
 use axum::http::Method;
+use axum::http::header::{
+    ACCEPT, ACCEPT_ENCODING, ACCEPT_LANGUAGE, AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN,
+    REFERER, USER_AGENT,
+};
 use axum::routing::{get, post};
 use tokio::net::TcpListener;
 use tower_http::cors::{Any, CorsLayer};
@@ -17,6 +21,7 @@ use tower_http::trace::TraceLayer;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
 
 use crate::config::API_CONFIG;
+use crate::constants::HEADER_X_APP_TOKEN;
 use crate::handlers::*;
 
 #[tokio::main]
@@ -38,7 +43,20 @@ async fn main() {
     let cors_layer = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods([Method::GET, Method::POST])
-        .allow_headers(Any);
+        .allow_headers([
+            ACCEPT,
+            ACCEPT_ENCODING,
+            ACCEPT_LANGUAGE,
+            AUTHORIZATION,
+            CONNECTION,
+            CONTENT_LENGTH,
+            CONTENT_TYPE,
+            HEADER_X_APP_TOKEN,
+            HOST,
+            ORIGIN,
+            REFERER,
+            USER_AGENT,
+        ]);
 
     let router = Router::new()
         .route("/", get(get_index))

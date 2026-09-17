@@ -83,8 +83,24 @@ pub(crate) struct DatabaseConfig {
 
 #[derive(Envconfig)]
 pub(crate) struct FileConfig {
+    #[envconfig(from = "FILE_ACCESS_TOKEN_MIN_LENGTH", default = "32")]
+    access_token_min_length: u8,
+    #[envconfig(from = "FILE_ACCESS_TOKEN_MAX_LENGTH", default = "64")]
+    access_token_max_length: u8,
+    #[envconfig(from = "FILE_ACCESS_TTL_SECS", default = "3600")]
+    access_ttl_secs: u64,
     #[envconfig(from = "FILE_BASE_URL", default = "http://127.0.0.1:8000/files/")]
     pub base_url: Url,
+}
+
+impl FileConfig {
+    pub fn access_token_length(&self) -> RangeInclusive<u8> {
+        self.access_token_min_length..=self.access_token_max_length
+    }
+
+    pub fn access_ttl(&self) -> Duration {
+        Duration::from_secs(self.access_ttl_secs)
+    }
 }
 
 #[derive(Envconfig)]
