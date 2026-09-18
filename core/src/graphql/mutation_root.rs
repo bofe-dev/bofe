@@ -179,17 +179,6 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn update_password(&self, ctx: &Context<'_>, params: UpdatePasswordParams) -> Result<UserObject<'_>> {
-        let user = ctx.user();
-        let l10n = ctx.l10n();
-
-        commands::update_user_password(user, params)
-            .await
-            .map(UserObject)
-            .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_PASSWORD), Some(errors)))
-    }
-
-    #[graphql(guard = "UserGuard")]
     async fn update_file_node(
         &self,
         ctx: &Context<'_>,
@@ -198,15 +187,75 @@ impl MutationRoot {
     ) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE);
 
-        let file_node = commands::get_file_node_by_user_and_id(user, id, Some(user))
+        let file_node = commands::get_file_node_by_id(id)
             .await
-            .map_err(|_| to_mutation_error(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE, None))?;
+            .or_mutation_error(&error_message)?
+            .with_user(user)
+            .or_mutation_error(&error_message)?;
 
         commands::update_file_node(&file_node, params)
             .await
             .map(FileNodeObject)
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE), None))
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_file_node_name(
+        &self,
+        ctx: &Context<'_>,
+        id: Uuid,
+        params: UpdateFileNodeNameParams,
+    ) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE);
+
+        let file_node = commands::get_file_node_by_id(id)
+            .await
+            .or_mutation_error(&error_message)?
+            .with_user(user)
+            .or_mutation_error(&error_message)?;
+
+        commands::update_file_node_name(&file_node, params)
+            .await
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_file_node_visibility(
+        &self,
+        ctx: &Context<'_>,
+        id: Uuid,
+        params: UpdateFileNodeVisibilityParams,
+    ) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE);
+
+        let file_node = commands::get_file_node_by_id(id)
+            .await
+            .or_mutation_error(&error_message)?
+            .with_user(user)
+            .or_mutation_error(&error_message)?;
+
+        commands::update_file_node_visibility(&file_node, params)
+            .await
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_password(&self, ctx: &Context<'_>, params: UpdatePasswordParams) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::update_user_password(user, params)
+            .await
+            .map(UserObject)
+            .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_PASSWORD), Some(errors)))
     }
 
     #[graphql(guard = "UserGuard")]
@@ -229,6 +278,39 @@ impl MutationRoot {
             .await
             .map(FileNodeObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE), None))
+    }
+}
+
+trait OrMutationError<T> {
+    fn or_mutation_error(self, message: &str) -> Result<T, Error>;
+}
+
+impl<T> OrMutationError<T> for Option<T> {
+    fn or_mutation_error(self, message: &str) -> Result<T, Error> {
+        self.ok_or_else(|| to_mutation_error(message, None))
+    }
+}
+
+impl<T, E> OrMutationError<T> for Result<T, E>
+where
+    E: ToMutationError,
+{
+    fn or_mutation_error(self, message: &str) -> Result<T, Error> {
+        self.map_err(|error| error.to_mutation_error(message))
+    }
+}
+
+trait ToMutationError {
+    fn to_mutation_error(&self, message: &str) -> Error {
+        to_mutation_error(message, None)
+    }
+}
+
+impl ToMutationError for sqlx::Error {}
+
+impl ToMutationError for validator::ValidationErrors {
+    fn to_mutation_error(&self, message: &str) -> Error {
+        to_mutation_error(message, Some(self.clone()))
     }
 }
 
