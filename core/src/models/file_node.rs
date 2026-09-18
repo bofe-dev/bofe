@@ -79,4 +79,12 @@ impl FileNode<'_> {
             FileNodeVisibility::Private => user.map(|u| u.id) == Some(self.user_id),
         }
     }
+
+    pub fn with_user(self, user: &User<'_>) -> sqlx::Result<Self> {
+        if self.user_id != user.id {
+            return Err(sqlx::Error::RowNotFound);
+        }
+
+        Ok(self)
+    }
 }
