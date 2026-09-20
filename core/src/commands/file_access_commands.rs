@@ -84,7 +84,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_file_access_with_folder_returns_err() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
         let user = folder.user().await.unwrap();
 
         let result = insert_file_access(Some(&user), &folder, true).await;

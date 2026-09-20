@@ -103,7 +103,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_file_with_valid_params_returns_ok() {
-        let parent = insert_test_folder(None).await;
+        let parent = insert_test_folder(None, None).await;
         let user = parent.user().await.unwrap();
         let blob = insert_test_blob().await;
         let name = fake_name();
@@ -139,7 +139,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_file_with_invalid_parent_returns_err() {
         let user = insert_test_user(None).await;
-        let parent = insert_test_folder(None).await;
+        let parent = insert_test_folder(None, None).await;
         let blob = insert_test_blob().await;
         let name = fake_name();
 
@@ -150,7 +150,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_folder_with_valid_params_returns_ok() {
-        let parent = insert_test_folder(None).await;
+        let parent = insert_test_folder(None, None).await;
         let user = parent.user().await.unwrap();
         let name = fake_name();
 
@@ -203,7 +203,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn insert_folder_with_invalid_parent_returns_err() {
         let user = insert_test_user(None).await;
-        let parent = insert_test_folder(None).await;
+        let parent = insert_test_folder(None, None).await;
         let name = fake_name();
 
         let result = insert_folder(
