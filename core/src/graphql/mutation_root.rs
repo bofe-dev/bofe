@@ -27,6 +27,16 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_EMAIL), None))
     }
 
+    #[graphql(guard = "GuestGuard")]
+    async fn confirm_password_reset(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<bool> {
+        let l10n = ctx.l10n();
+
+        commands::confirm_user_password_reset(params)
+            .await
+            .map(|_| true)
+            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
+    }
+
     #[graphql(guard = "UserGuard")]
     async fn create_folder(&self, ctx: &Context<'_>, params: FolderParams) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
@@ -36,16 +46,6 @@ impl MutationRoot {
             .await
             .map(FileNodeObject)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER), None))
-    }
-
-    #[graphql(guard = "GuestGuard")]
-    async fn confirm_password_reset(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<bool> {
-        let l10n = ctx.l10n();
-
-        commands::confirm_user_password_reset(params)
-            .await
-            .map(|_| true)
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
     }
 
     #[graphql(guard = "GuestGuard")]
@@ -95,17 +95,30 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn move_file_node_to_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+    async fn empty_trash(&self, ctx: &Context<'_>) -> Result<bool> {
         let user = ctx.user();
         let l10n = ctx.l10n();
 
-        let file_node = commands::get_file_node_by_user_and_id(user, id, Some(user))
+        commands::empty_trash(user)
             .await
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH), None))?;
+            ._mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_EMPTY_TRASH))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn move_file_node_to_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH);
+
+        let file_node = commands::get_file_node_by_id(id)
+            .await
+            .and_then(|f| f.with_user(user))
+            .or_mutation_error(&error_message)?;
 
         commands::move_file_node_to_trash(&file_node)
             .await
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH), None))
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
     }
 
     #[graphql(guard = "UserGuard")]
@@ -120,17 +133,19 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn restore_file_node_from_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+    async fn restore_file_node_from_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH);
 
         let file_node = commands::get_trashed_file_node_by_user_and_id(user, id)
             .await
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH), None))?;
+            .or_mutation_error(&error_message)?;
 
         commands::restore_file_node_from_trash(&file_node)
             .await
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH), None))
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
     }
 
     #[graphql(guard = "UserGuard")]
@@ -191,8 +206,7 @@ impl MutationRoot {
 
         let file_node = commands::get_file_node_by_id(id)
             .await
-            .or_mutation_error(&error_message)?
-            .with_user(user)
+            .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
         commands::update_file_node(&file_node, params)
@@ -214,8 +228,7 @@ impl MutationRoot {
 
         let file_node = commands::get_file_node_by_id(id)
             .await
-            .or_mutation_error(&error_message)?
-            .with_user(user)
+            .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
         commands::update_file_node_name(&file_node, params)
@@ -237,8 +250,7 @@ impl MutationRoot {
 
         let file_node = commands::get_file_node_by_id(id)
             .await
-            .or_mutation_error(&error_message)?
-            .with_user(user)
+            .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
         commands::update_file_node_visibility(&file_node, params)
