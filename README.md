@@ -40,7 +40,7 @@ With **Bofe** you can upload and manage your files.
 > [!NOTE]
 > This repository contains the backend of the project.
 >
-> - To see the frontend (mobile/web) application, go to [github.com/bofe-dev/bofe_app](https://github.com/bofe-dev/bofe_app).
+> - To see the frontend (mobile/web) application, go to [github.com/bofe-dev/bofe-app](https://github.com/bofe-dev/bofe-app).
 
 ## Features
 
