@@ -4,6 +4,7 @@ failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
 failed-to-delete-file-node = Failed to delete file or folder
 failed-to-delete-session = Failed to delete session
+failed-to-empty-trash = Failed to empty trash
 failed-to-move-file-node-to-trash = Failed to move file or folder to trash
 failed-to-refresh-session = Failed to refresh session
 failed-to-restore-file-node-from-trash = Failed to restore file or folder from trash

@@ -63,6 +63,7 @@ pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
 pub const KEY_TEXT_FAILED_TO_DELETE_FILE_NODE: &str = "failed-to-delete-file-node";
 pub const KEY_TEXT_FAILED_TO_DELETE_SESSION: &str = "failed-to-delete-session";
+pub const KEY_TEXT_FAILED_TO_EMPTY_TRASH: &str = "failed-to-empty-trash";
 pub const KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH: &str = "failed-to-move-file-node-to-trash";
 pub const KEY_TEXT_FAILED_TO_REFRESH_SESSION: &str = "failed-to-refresh-session";
 pub const KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH: &str = "failed-to-restore-file-node-from-trash";

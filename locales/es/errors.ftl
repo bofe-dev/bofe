@@ -4,6 +4,7 @@ failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario
 failed-to-delete-file-node = Error al eliminar archivo o carpeta
 failed-to-delete-session = Error al eliminar sesión
+failed-to-empty-trash = Error al vaciar papelera
 failed-to-move-file-node-to-trash = Error al mover archivo o carpeta a la papelera
 failed-to-refresh-session = Error al refrescar sesión
 failed-to-restore-file-node-from-trash = Error al restaurar archivo o carpeta desde la papelera

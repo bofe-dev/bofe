@@ -101,7 +101,7 @@ impl MutationRoot {
 
         commands::empty_trash(user)
             .await
-            ._mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_EMPTY_TRASH))
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_EMPTY_TRASH))
     }
 
     #[graphql(guard = "UserGuard")]
