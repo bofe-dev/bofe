@@ -159,7 +159,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_trashed_file_nodes_with_valid_params_returns_ok() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
         let user = folder.user().await.unwrap();
 
         let result = move_file_node_to_trash(&folder).await;

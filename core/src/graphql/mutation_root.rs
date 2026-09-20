@@ -6,6 +6,7 @@ use validator::ValidationErrors;
 
 use crate::commands;
 use crate::constants::*;
+use crate::enums::FileNodeVisibility;
 use crate::params::*;
 
 use super::context::ContextExt;
@@ -216,11 +217,28 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn update_file_node_name(
+    async fn update_file_node_name(&self, ctx: &Context<'_>, id: Uuid, name: String) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE);
+
+        let file_node = commands::get_file_node_by_id(id)
+            .await
+            .and_then(|f| f.with_user(user))
+            .or_mutation_error(&error_message)?;
+
+        commands::update_file_node_name(&file_node, &name)
+            .await
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_file_node_parent(
         &self,
         ctx: &Context<'_>,
         id: Uuid,
-        params: UpdateFileNodeNameParams,
+        parent_id: Option<Uuid>,
     ) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -231,7 +249,18 @@ impl MutationRoot {
             .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
-        commands::update_file_node_name(&file_node, params)
+        let parent = if let Some(id) = parent_id {
+            Some(
+                &commands::get_folder_by_id(id)
+                    .await
+                    .and_then(|f| f.with_user(user))
+                    .or_mutation_error(&error_message)?,
+            )
+        } else {
+            None
+        };
+
+        commands::update_file_node_parent(&file_node, parent)
             .await
             .map(FileNodeObject)
             .or_mutation_error(&error_message)
@@ -242,7 +271,7 @@ impl MutationRoot {
         &self,
         ctx: &Context<'_>,
         id: Uuid,
-        params: UpdateFileNodeVisibilityParams,
+        visibility: FileNodeVisibility,
     ) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -253,7 +282,7 @@ impl MutationRoot {
             .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
-        commands::update_file_node_visibility(&file_node, params)
+        commands::update_file_node_visibility(&file_node, visibility)
             .await
             .map(FileNodeObject)
             .or_mutation_error(&error_message)

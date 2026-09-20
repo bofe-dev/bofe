@@ -264,7 +264,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn delete_folder_with_valid_params_returns_ok() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
 
         let result = delete_file_node(&folder).await;
 
@@ -273,9 +273,9 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_file_nodes_with_valid_params_returns_ok() {
-        let parent = insert_test_folder(None).await;
+        let parent = insert_test_folder(None, None).await;
         let user = parent.user().await.unwrap();
-        insert_test_folder(Some(&parent)).await;
+        insert_test_folder(Some(&user), Some(&parent)).await;
 
         let result = get_file_nodes(&user, Some(&parent), Some(&user)).await;
 
@@ -288,7 +288,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_file_nodes_with_no_parent_returns_ok() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
         let user = folder.user().await.unwrap();
 
         let result = get_file_nodes(&user, None, Some(&user)).await;
@@ -315,7 +315,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_file_by_id_with_folder_id_returns_err() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
 
         let result = get_file_by_id(folder.id).await;
 
@@ -324,7 +324,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_folder_by_user_and_id_with_valid_params_returns_ok() {
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
         let user = folder.user().await.unwrap();
 
         let result = get_folder_by_user_and_id(&user, folder.id, Some(&user)).await;
@@ -338,7 +338,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn get_folder_by_user_and_id_with_invalid_user_returns_err() {
         let user = insert_test_user(None).await;
-        let folder = insert_test_folder(None).await;
+        let folder = insert_test_folder(None, None).await;
 
         let result = get_folder_by_user_and_id(&user, folder.id, Some(&user)).await;
 
