@@ -61,7 +61,7 @@ tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 url.workspace = true
-uucore = { version = "0.11.0", features = ["fsext"] }
+uucore = { version = "0.12.0", features = ["fsext"] }
 uuid.workspace = true
 validator = { version = "0.21.0", features = ["derive"] }
 
