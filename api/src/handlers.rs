@@ -145,7 +145,11 @@ pub async fn get_graphql_ws(
 
                 let application = commands::get_application_by_full_token(&payload.app_token).await?;
 
-                data.insert(application);
+                if !application.has_all_scopes() {
+                    return Err("Application does not have required scopes".into());
+                }
+
+                data.insert(application.clone());
 
                 if let Some(session_token) = payload.session_token {
                     let session = commands::get_session_by_full_token(&session_token).await?;
@@ -176,12 +180,24 @@ pub async fn post_graphql(
     let application = req_headers.application().await?;
     let l10n = req_headers.l10n();
 
-    let mut batch_request = batch_request.into_inner().data(application).data(client_ip).data(l10n);
+    let mut batch_request = batch_request
+        .into_inner()
+        .data(application.clone())
+        .data(client_ip)
+        .data(l10n);
 
-    if let Some(session) = authorization.session_opt().await? {
+    if application.has_all_scopes()
+        && let Some(session) = authorization.session_opt().await?
+    {
         let user = session.user().await.or_internal_server_error()?;
 
         batch_request = batch_request.data(session).data(user);
+    }
+
+    if application.has_files_scopes()
+        && let Some(file_access) = req_headers.file_access_opt().await?
+    {
+        batch_request = batch_request.data(file_access);
     }
 
     Ok(schema.execute_batch(batch_request).await.into())

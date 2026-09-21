@@ -10,7 +10,7 @@ use crate::enums::FileNodeVisibility;
 use crate::params::*;
 
 use super::context::ContextExt;
-use super::guards::{GuestGuard, UserGuard};
+use super::guards::{GuestGuard, UserGuard, WriteFileGuard};
 use super::objects::{ConfirmationObject, FileNodeObject, SessionObject, UserObject};
 
 pub struct MutationRoot;
@@ -283,6 +283,38 @@ impl MutationRoot {
             .or_mutation_error(&error_message)?;
 
         commands::update_file_node_visibility(&file_node, visibility)
+            .await
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "WriteFileGuard")]
+    async fn update_file_content(&self, ctx: &Context<'_>, id: Uuid, file: Upload) -> Result<FileNodeObject<'_>> {
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE);
+
+        let file = file.value(ctx)?;
+
+        let file_node = if let Some(user) = ctx.user_opt() {
+            commands::get_file_by_id(id)
+                .await
+                .and_then(|f| f.with_user(user))
+                .or_mutation_error(&error_message)?
+        } else {
+            ctx.file_access()
+                .clone()
+                .with_file_node_id(id)
+                .or_mutation_error(&error_message)?
+                .file_node()
+                .await
+                .or_mutation_error(&error_message)?
+        };
+
+        let blob = commands::get_or_insert_blob(&file.content)
+            .await
+            .or_mutation_error(&error_message)?;
+
+        commands::update_file_blob(&file_node, &blob)
             .await
             .map(FileNodeObject)
             .or_mutation_error(&error_message)

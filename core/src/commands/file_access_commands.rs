@@ -14,7 +14,7 @@ use super::{random_string, redis_cache_store};
     ty = "AsyncRedisCache<String, FileAccess>",
     create = r##"{ redis_cache_store(CACHE_PREFIX_GET_FILE_ACCESS_BY_TOKEN).await }"##
 )]
-pub async fn get_file_access_by_token(token: &str) -> sqlx::Result<FileAccess<'_>> {
+pub async fn get_file_access_by_token<'a>(token: &str) -> sqlx::Result<FileAccess<'a>> {
     let db_pool = crate::db_pool().await;
 
     sqlx::query_as!(
@@ -31,7 +31,7 @@ pub(crate) async fn insert_file_access<'a>(
     file_node: &FileNode<'_>,
     can_write: bool,
 ) -> sqlx::Result<FileAccess<'a>> {
-    if file_node.is_folder() || !file_node.is_visible_to(user) {
+    if file_node.is_folder || !file_node.is_visible_to(user) {
         return Err(sqlx::Error::InvalidArgument("file_node".to_owned()));
     }
 

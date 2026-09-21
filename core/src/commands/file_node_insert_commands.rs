@@ -15,6 +15,7 @@ async fn insert_file_node<'a>(
     parent: Option<&FileNode<'_>>,
     blob: Option<&Blob<'_>>,
     name: &str,
+    is_folder: bool,
     visibility: FileNodeVisibility,
 ) -> ValidatorResult<FileNode<'a>> {
     if let Some(parent) = parent
@@ -31,12 +32,15 @@ async fn insert_file_node<'a>(
 
     sqlx::query_as!(
         FileNode,
-        r#"INSERT INTO file_nodes (user_id, parent_id, blob_id, name, visibility) VALUES ($1, $2, $3, $4, $5) RETURNING
+        r#"INSERT INTO file_nodes (user_id, parent_id, blob_id, name, is_folder, visibility)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING
             id,
             user_id,
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
@@ -45,7 +49,8 @@ async fn insert_file_node<'a>(
         parent_id,       // $2
         blob_id,         // $3
         name,            // $4
-        visibility as _, // $5
+        is_folder,       // $5
+        visibility as _, // $6
     )
     .fetch_one(db_pool)
     .await
@@ -74,7 +79,7 @@ pub async fn insert_file<'a>(
 
     let visibility = parent.as_ref().map(|p| p.visibility).unwrap_or_default();
 
-    insert_file_node(user, parent, Some(blob), name, visibility).await
+    insert_file_node(user, parent, Some(blob), name, false, visibility).await
 }
 
 pub async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> ValidatorResult<FileNode<'a>> {
@@ -90,7 +95,7 @@ pub async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> Validat
         None
     };
 
-    insert_file_node(user, parent, None, &params.name, params.visibility).await
+    insert_file_node(user, parent, None, &params.name, true, params.visibility).await
 }
 
 #[cfg(test)]

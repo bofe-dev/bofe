@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::commands;
 use crate::models::{FileNode, User};
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct FileAccess<'a> {
     pub id: Uuid,
     pub user_id: Option<Uuid>,
@@ -27,12 +27,16 @@ impl FileAccess<'_> {
         }
     }
 
-    pub async fn file_node(&self) -> sqlx::Result<FileNode<'_>> {
+    pub async fn file_node<'a>(&self) -> sqlx::Result<FileNode<'a>> {
         commands::get_file_by_id(self.file_node_id).await
     }
 
     pub fn with_file_node(self, file_node: &FileNode<'_>) -> sqlx::Result<Self> {
-        if self.file_node_id != file_node.id {
+        self.with_file_node_id(file_node.id)
+    }
+
+    pub fn with_file_node_id(self, id: Uuid) -> sqlx::Result<Self> {
+        if self.file_node_id != id {
             return Err(sqlx::Error::RowNotFound);
         }
 

@@ -11,9 +11,9 @@ use bofe_core::commands;
 pub use http_errors::OrHttpError;
 
 use bofe_core::locales::L10n;
-use bofe_core::models::{Application, Session};
+use bofe_core::models::{Application, FileAccess, Session};
 
-use crate::constants::HEADER_X_APP_TOKEN;
+use crate::constants::{HEADER_X_APP_TOKEN, HEADER_X_FILE_TOKEN};
 
 pub type AuthorizationBearer = TypedHeader<Authorization<Bearer>>;
 
@@ -22,6 +22,8 @@ pub trait HeaderMapExt {
 
     #[allow(dead_code)]
     async fn application_opt<'a>(&self) -> Result<Option<Application<'a>>>;
+
+    async fn file_access_opt<'a>(&self) -> Result<Option<FileAccess<'a>>>;
 
     fn l10n(&self) -> L10n;
 }
@@ -42,6 +44,16 @@ impl HeaderMapExt for HeaderMap {
                     .await
                     .or_forbidden()?,
             )
+        } else {
+            None
+        })
+    }
+
+    async fn file_access_opt<'a>(&self) -> Result<Option<FileAccess<'a>>> {
+        Ok(if let Some(header_value) = self.get(HEADER_X_FILE_TOKEN) {
+            let token = header_value.to_str().or_forbidden()?;
+
+            Some(commands::get_file_access_by_token(token).await.or_forbidden()?)
         } else {
             None
         })

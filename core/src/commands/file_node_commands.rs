@@ -11,7 +11,7 @@ use super::{AsyncRedisCacheExt, insert_file_access, redis_cache_store};
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
 
-    if file_node.is_folder() {
+    if file_node.is_folder {
         let user = file_node.user().await?;
         let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user)).await;
 
@@ -82,6 +82,7 @@ pub(crate) async fn get_file_nodes<'a>(
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
@@ -90,7 +91,7 @@ pub(crate) async fn get_file_nodes<'a>(
         WHERE
             trashed_at IS NULL AND user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL))
             AND CASE visibility WHEN 'public' THEN TRUE WHEN 'users' THEN $3::uuid IS NOT NULL ELSE user_id = $3 END
-        ORDER BY CASE WHEN blob_id IS NULL THEN 0 ELSE 1 END ASC, name ASC"#,
+        ORDER BY is_folder DESC, name ASC"#,
         user.id,        // $1
         parent_id,      // $2
         target_user_id, // $3
@@ -115,6 +116,7 @@ pub(crate) async fn get_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
@@ -123,10 +125,10 @@ pub(crate) async fn get_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'
         WHERE (
             trashed_at IS NULL AND (parent_id IS NULL OR
                 (WITH RECURSIVE parents AS (
-                    SELECT id, parent_id, trashed_at FROM file_nodes WHERE id = f0.parent_id
+                    SELECT id, parent_id, trashed_at FROM file_nodes WHERE id = f0.parent_id AND is_folder
                     UNION ALL
                     SELECT f1.id, f1.parent_id, f1.trashed_at FROM file_nodes as f1, parents AS p
-                    WHERE f1.id = p.parent_id
+                    WHERE f1.id = p.parent_id AND f1.is_folder
                 ) SELECT id FROM parents WHERE trashed_at IS NOT NULL LIMIT 1) IS NULL)
             ) AND id = $1 LIMIT 1"#,
         id, // $1
@@ -152,7 +154,7 @@ pub(crate) async fn get_file_node_by_user_and_id<'a>(
 pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     let file_node = get_file_node_by_id(id).await?;
 
-    if file_node.is_folder() {
+    if file_node.is_folder {
         return Err(sqlx::Error::RowNotFound);
     }
 

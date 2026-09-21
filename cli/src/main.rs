@@ -33,6 +33,19 @@ enum ApplicationsCommand {
     Create {
         #[arg(short, long)]
         name: String,
+        #[arg(short, long, value_delimiter = ',', num_args = 1..)]
+        scopes: Option<Vec<String>>,
+        #[arg(short, long)]
+        expires_at: Option<NaiveDate>,
+    },
+
+    Update {
+        #[arg(short, long)]
+        id: Uuid,
+        #[arg(short, long)]
+        name: Option<String>,
+        #[arg(short, long, value_delimiter = ',', num_args = 1..)]
+        scopes: Option<Vec<String>>,
         #[arg(short, long)]
         expires_at: Option<NaiveDate>,
     },
@@ -77,10 +90,19 @@ async fn main() {
 
     match &cli.command {
         CliCommand::Applications {
-            command: ApplicationsCommand::Create { name, expires_at },
+            command:
+                ApplicationsCommand::Create {
+                    name,
+                    scopes,
+                    expires_at,
+                },
         } => {
             let application = commands::insert_application(ApplicationParams {
                 name: name.clone(),
+                scopes: scopes
+                    .as_ref()
+                    .map(|scopes| scopes.iter().map(|scope| scope.into()).collect())
+                    .unwrap_or_default(),
                 expires_at: *expires_at,
             })
             .await
@@ -88,6 +110,40 @@ async fn main() {
 
             println!("Application created successfully.");
             print_application(&application);
+        }
+        CliCommand::Applications {
+            command:
+                ApplicationsCommand::Update {
+                    id,
+                    name,
+                    scopes,
+                    expires_at,
+                },
+        } => {
+            let application = commands::get_application_by_id(*id)
+                .await
+                .expect("Could not get application");
+
+            let name = name.clone().unwrap_or_else(|| application.name.to_string());
+            let scopes = scopes
+                .as_ref()
+                .map(|scopes| scopes.iter().map(|scope| scope.into()).collect())
+                .unwrap_or_else(|| application.scopes.clone());
+            let expires_at = Some(expires_at.unwrap_or_else(|| application.expires_at.date_naive()));
+
+            let updated_application = commands::update_application(
+                &application,
+                ApplicationParams {
+                    name,
+                    scopes,
+                    expires_at,
+                },
+            )
+            .await
+            .expect("Could not update application");
+
+            println!("Application updated successfully.");
+            print_application(&updated_application);
         }
         CliCommand::Applications {
             command: ApplicationsCommand::List,
