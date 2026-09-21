@@ -58,7 +58,7 @@ impl FileNodeObject<'_> {
     }
 
     async fn is_folder(&self) -> bool {
-        self.0.is_folder()
+        self.0.is_folder
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

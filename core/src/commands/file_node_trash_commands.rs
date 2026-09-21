@@ -24,7 +24,8 @@ pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> bool {
             "WITH RECURSIVE parents AS (
                 SELECT id, parent_id, trashed_at FROM file_nodes WHERE id = $1
                 UNION ALL
-                SELECT f.id, f.parent_id, f.trashed_at FROM file_nodes as f, parents AS p WHERE f.id = p.parent_id
+                SELECT f.id, f.parent_id, f.trashed_at FROM file_nodes as f, parents AS p
+                WHERE f.id = p.parent_id AND f.is_folder
             ) SELECT id FROM parents WHERE trashed_at IS NOT NULL LIMIT 1",
             parent_id
         )
@@ -47,13 +48,14 @@ pub(crate) async fn get_trashed_file_nodes<'a>(user: &User<'_>) -> sqlx::Result<
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
             updated_at
         FROM file_nodes
         WHERE trashed_at IS NOT NULL AND user_id = $1
-        ORDER BY CASE WHEN blob_id IS NULL THEN 0 ELSE 1 END ASC, name ASC"#,
+        ORDER BY is_folder DESC, name ASC"#,
         user.id, // $1
     )
     .fetch_all(db_pool)
@@ -70,6 +72,7 @@ pub(crate) async fn get_trashed_file_node_by_user_and_id<'a>(user: &User<'_>, id
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
@@ -101,6 +104,7 @@ pub async fn move_file_node_to_trash<'a>(file_node: &FileNode<'_>) -> sqlx::Resu
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,
@@ -135,6 +139,7 @@ pub async fn restore_file_node_from_trash<'a>(file_node: &FileNode<'_>) -> sqlx:
             parent_id,
             blob_id,
             name,
+            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
             trashed_at,
             created_at,

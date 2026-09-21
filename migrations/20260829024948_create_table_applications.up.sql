@@ -1,7 +1,10 @@
+CREATE TYPE application_scope AS ENUM ('all', 'write_file');
+
 CREATE TABLE applications (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     name citext NOT NULL,
     token citext NOT NULL,
+    scopes application_scope [] NOT NULL DEFAULT '{}',
     expires_at timestamptz NOT NULL DEFAULT current_timestamp + interval '1 year',
     deprecated_at timestamptz NULL,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,

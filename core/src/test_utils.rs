@@ -12,7 +12,7 @@ use strum::IntoEnumIterator;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::enums::{ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
+use crate::enums::{ApplicationScope, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
 use crate::models::{Application, Blob, Confirmation, FileNode, Session, User};
 use crate::params::{ApplicationParams, FolderParams, SessionParams, UserParams};
 
@@ -75,9 +75,13 @@ pub fn fake_uuid() -> Uuid {
 pub async fn insert_test_application<'a>() -> Application<'a> {
     let name = fake_name();
 
-    commands::insert_application(ApplicationParams { name, expires_at: None })
-        .await
-        .expect("Could not insert application")
+    commands::insert_application(ApplicationParams {
+        name,
+        scopes: vec![ApplicationScope::All],
+        expires_at: None,
+    })
+    .await
+    .expect("Could not insert application")
 }
 
 pub async fn insert_test_blob<'a>() -> Blob<'a> {

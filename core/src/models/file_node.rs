@@ -18,6 +18,7 @@ pub struct FileNode<'a> {
     pub blob_id: Option<Uuid>,
     pub name: Cow<'a, str>,
     pub visibility: FileNodeVisibility,
+    pub is_folder: bool,
     pub trashed_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
@@ -61,11 +62,7 @@ impl FileNode<'_> {
     }
 
     pub fn is_file(&self) -> bool {
-        self.blob_id.is_some()
-    }
-
-    pub fn is_folder(&self) -> bool {
-        self.blob_id.is_none()
+        !self.is_folder
     }
 
     pub async fn is_trashed(&self) -> bool {

@@ -6,6 +6,7 @@ use validator::Validate;
 
 use crate::config::APPLICATION_CONFIG;
 use crate::constants::{CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN, CACHE_PREFIX_GET_APPLICATION_BY_ID};
+use crate::enums::ApplicationScope;
 use crate::models::Application;
 use crate::params::ApplicationParams;
 
@@ -39,7 +40,16 @@ pub async fn deprecate_application<'a>(application: &Application<'_>) -> sqlx::R
 
     let deprecated_application = sqlx::query_as!(
         Application,
-        "UPDATE applications SET deprecated_at = current_timestamp WHERE id = $1 AND deprecated_at IS NULL RETURNING *",
+        r#"UPDATE applications SET deprecated_at = current_timestamp WHERE id = $1 AND deprecated_at IS NULL
+        RETURNING
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at"#,
         application.id // $1
     )
     .fetch_one(db_pool)
@@ -52,9 +62,21 @@ pub async fn deprecate_application<'a>(application: &Application<'_>) -> sqlx::R
 pub async fn get_all_applications<'a>() -> sqlx::Result<Vec<Application<'a>>> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query_as!(Application, "SELECT * FROM applications")
-        .fetch_all(db_pool)
-        .await
+    sqlx::query_as!(
+        Application,
+        r#"SELECT
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at
+        FROM applications"#
+    )
+    .fetch_all(db_pool)
+    .await
 }
 
 #[concurrent_cached(
@@ -67,7 +89,16 @@ pub async fn get_application_by_id<'a>(id: Uuid) -> sqlx::Result<Application<'a>
 
     sqlx::query_as!(
         Application,
-        "SELECT * FROM applications WHERE id = $1 AND expires_at > current_timestamp LIMIT 1",
+        r#"SELECT
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at
+        FROM applications WHERE id = $1 AND expires_at > current_timestamp LIMIT 1"#,
         id
     )
     .fetch_one(db_pool)
@@ -98,7 +129,16 @@ pub async fn get_application_by_full_token<'a>(full_token: &str) -> sqlx::Result
 
     sqlx::query_as!(
         Application,
-        "SELECT * FROM applications WHERE id = $1 AND token = $2 AND expires_at > current_timestamp LIMIT 1",
+        r#"SELECT
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at
+        FROM applications WHERE id = $1 AND token = $2 AND expires_at > current_timestamp LIMIT 1"#,
         id,    // $1
         token, // $2
     )
@@ -118,18 +158,66 @@ pub async fn insert_application<'a>(params: ApplicationParams) -> ValidatorResul
         .map(|date| date.and_time(Utc::now().time()).and_utc())
         .unwrap_or_else(|| Utc::now() + APPLICATION_CONFIG.ttl());
 
-    let application = sqlx::query_as!(
+    sqlx::query_as!(
         Application,
-        "INSERT INTO applications (name, token, expires_at) VALUES ($1, $2, $3) RETURNING *",
-        name,       // $1
-        token,      // $2
-        expires_at, // $3
+        r#"INSERT INTO applications (name, token, scopes, expires_at) VALUES ($1, $2, $3, $4)
+        RETURNING
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at"#,
+        name,               // $1
+        token,              // $2
+        params.scopes as _, // $3
+        expires_at,         // $4
+    )
+    .fetch_one(db_pool)
+    .await
+    .or_validation_errors()
+}
+
+pub async fn update_application<'a>(
+    application: &Application<'_>,
+    params: ApplicationParams,
+) -> ValidatorResult<Application<'a>> {
+    params.validate()?;
+
+    let db_pool = crate::db_pool().await;
+
+    let name = params.name.trim();
+    let expires_at = params
+        .expires_at
+        .map(|date| date.and_time(Utc::now().time()).and_utc())
+        .unwrap_or_else(|| Utc::now() + APPLICATION_CONFIG.ttl());
+
+    let updated_application = sqlx::query_as!(
+        Application,
+        r#"UPDATE applications SET name = $2, scopes = $3, expires_at = $4 WHERE id = $1
+        RETURNING
+            id,
+            name,
+            token,
+            scopes AS "scopes!: Vec<ApplicationScope>",
+            expires_at,
+            deprecated_at,
+            created_at,
+            updated_at"#,
+        application.id,     // $1
+        name,               // $2
+        params.scopes as _, // $3
+        expires_at,         // $4
     )
     .fetch_one(db_pool)
     .await
     .or_validation_errors()?;
 
-    Ok(application)
+    delete_application_cache(application).await;
+
+    Ok(updated_application)
 }
 
 #[cfg(test)]
@@ -221,6 +309,7 @@ mod tests {
 
         let result = insert_application(ApplicationParams {
             name: name.clone(),
+            scopes: vec![],
             expires_at: None,
         })
         .await;
@@ -236,8 +325,51 @@ mod tests {
     async fn insert_application_with_empty_name_returns_err() {
         let result = insert_application(ApplicationParams {
             name: String::new(),
+            scopes: vec![],
             expires_at: None,
         })
+        .await;
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn update_application_with_valid_params_returns_ok() {
+        let application = insert_test_application().await;
+
+        let name = fake_name();
+
+        let result = update_application(
+            &application,
+            ApplicationParams {
+                name: name.clone(),
+                scopes: vec![],
+                expires_at: None,
+            },
+        )
+        .await;
+
+        assert!(result.is_ok());
+
+        let updated_application = result.unwrap();
+
+        assert_eq!(updated_application.id, application.id);
+        assert_eq!(updated_application.name, name);
+    }
+
+    #[tokio::test]
+    async fn uopdate_application_with_already_existing_name_returns_err() {
+        let application = insert_test_application().await;
+        let application_2 = insert_test_application().await;
+
+        let result = update_application(
+            &application,
+            ApplicationParams {
+                name: application_2.name.to_string(),
+                scopes: vec![],
+                expires_at: None,
+            },
+        )
         .await;
 
         assert!(result.is_err());

@@ -6,6 +6,7 @@ CREATE TABLE file_nodes (
     parent_id uuid NULL DEFAULT NULL,
     blob_id uuid NULL DEFAULT NULL,
     name citext NOT NULL,
+    is_folder bool NOT NULL DEFAULT FALSE,
     visibility file_node_visibility NOT NULL DEFAULT 'private',
     trashed_at timestamptz NULL DEFAULT NULL,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,

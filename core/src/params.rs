@@ -4,6 +4,7 @@ use validator::{Validate, ValidationError};
 
 use crate::commands;
 use crate::constants::*;
+use crate::enums::ApplicationScope;
 use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
 
 #[derive(Validate)]
@@ -13,6 +14,7 @@ pub struct ApplicationParams {
         length(max = 255, message = "Must have at most 255 characters")
     )]
     pub name: String,
+    pub scopes: Vec<ApplicationScope>,
     #[validate(custom(function = "validate_expires_at"))]
     pub expires_at: Option<NaiveDate>,
 }

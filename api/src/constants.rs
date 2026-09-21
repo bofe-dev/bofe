@@ -4,6 +4,7 @@ use axum::Json;
 use axum::http::{HeaderName, StatusCode};
 
 pub const HEADER_X_APP_TOKEN: HeaderName = HeaderName::from_static("x-app-token");
+pub const HEADER_X_FILE_TOKEN: HeaderName = HeaderName::from_static("x-file-token");
 
 pub static RESPONSE_ERROR_BAD_REQUEST: LazyLock<(StatusCode, Json<serde_json::Value>)> = LazyLock::new(|| {
     (
