@@ -16,9 +16,14 @@ pub async fn update_file_node<'a>(
 ) -> ValidatorResult<FileNode<'a>> {
     params.validate()?;
 
+    let name = params.name.trim();
+
+    if file_node.name == name && file_node.visibility == params.visibility {
+        return Err(ValidationErrors::new());
+    }
+
     let user = file_node.user().await.or_validation_errors()?;
     let parent = file_node.parent().await.or_validation_errors()?;
-    let name = params.name.trim();
 
     if file_node_name_exists(&user, parent.as_ref(), name).await {
         return Err(ValidationErrors::with("name", ERROR_ALREADY_EXISTS.clone()));
@@ -337,7 +342,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn update_file_node_parent_with_valid_params_returns_ok() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = file_node.user().await.unwrap();
         let parent = insert_test_folder(Some(&user), None).await;
 
@@ -353,7 +358,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn update_file_node_parent_with_invalid_parent_returns_err() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let parent = insert_test_folder(None, None).await;
 
         let result = update_file_node_parent(&file_node, Some(&parent)).await;

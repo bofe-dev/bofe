@@ -7,7 +7,8 @@ use crate::constants::CACHE_PREFIX_GET_FILE_NODE_BY_ID;
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{AsyncRedisCacheExt, insert_file_access, redis_cache_store};
+use super::{AsyncRedisCacheExt, redis_cache_store};
+
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
 
@@ -161,17 +162,9 @@ pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     Ok(file_node)
 }
 
-pub async fn get_file_url(
-    user: Option<&User<'_>>,
-    file_node: &FileNode<'_>,
-    can_write: bool,
-) -> anyhow::Result<Option<Url>> {
+pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url>> {
     Ok(if file_node.is_file() {
-        let file_access = insert_file_access(user, file_node, can_write).await?;
-
-        let file_url = FILE_CONFIG
-            .base_url
-            .join(&format!("{}?token={}", file_node.id, file_access.token))?;
+        let file_url = FILE_CONFIG.base_url.join(&file_node.id.to_string())?;
 
         Some(file_url)
     } else {
@@ -179,19 +172,11 @@ pub async fn get_file_url(
     })
 }
 
-pub async fn get_file_thumbnail_url(
-    user: Option<&User<'_>>,
-    file_node: &FileNode<'_>,
-    width: u16,
-    height: u16,
-) -> anyhow::Result<Option<Url>> {
+pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
     Ok(if file_node.is_file() {
-        let file_access = insert_file_access(user, file_node, false).await?;
-
-        let file_url = FILE_CONFIG.base_url.join(&format!(
-            "{}/thumbnail?token={}&width={width}&height={height}",
-            file_node.id, file_access.token
-        ))?;
+        let file_url = FILE_CONFIG
+            .base_url
+            .join(&format!("{}/thumbnail?width={width}&height={height}", file_node.id,))?;
 
         Some(file_url)
     } else {
@@ -257,7 +242,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn delete_file_with_valid_params_returns_ok() {
-        let file = insert_test_file().await;
+        let file = insert_test_file(None).await;
 
         let result = delete_file_node(&file).await;
 
@@ -304,7 +289,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_file_by_id_with_valid_params_returns_ok() {
-        let file = insert_test_file().await;
+        let file = insert_test_file(None).await;
         let user = file.user().await.unwrap();
 
         let result = get_file_by_id(file.id).await;

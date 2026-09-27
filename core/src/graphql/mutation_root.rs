@@ -10,8 +10,8 @@ use crate::enums::FileNodeVisibility;
 use crate::params::*;
 
 use super::context::ContextExt;
-use super::guards::{GuestGuard, UserGuard, WriteFileGuard};
-use super::objects::{ConfirmationObject, FileNodeObject, SessionObject, UserObject};
+use super::guards::{GuestGuard, UserGuard};
+use super::objects::{ConfirmationObject, FileNodeObject, FileSessionObject, SessionObject, UserObject};
 
 pub struct MutationRoot;
 
@@ -36,6 +36,33 @@ impl MutationRoot {
             .await
             .map(|_| true)
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn create_file_session(
+        &self,
+        ctx: &Context<'_>,
+        file_application_id: Uuid,
+        file_node_id: Uuid,
+    ) -> Result<FileSessionObject<'_>> {
+        let session = ctx.session();
+        let user = ctx.user();
+        let ip_address = ctx.client_ip();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_CREATE_FILE_SESSION);
+
+        let (file_application, file_node) =
+            tokio::try_join!(commands::get_file_application_by_id(file_application_id), async {
+                commands::get_file_by_id(file_node_id)
+                    .await?
+                    .with_visibility_to(Some(user))
+            })
+            .or_mutation_error(&error_message)?;
+
+        commands::insert_file_session(&file_application, session, &file_node, ip_address)
+            .await
+            .map(FileSessionObject)
+            .or_mutation_error(&error_message)
     }
 
     #[graphql(guard = "UserGuard")]
@@ -288,31 +315,19 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "WriteFileGuard")]
+    #[graphql(guard = "UserGuard")]
     async fn update_file_content(&self, ctx: &Context<'_>, id: Uuid, file: Upload) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
         let l10n = ctx.l10n();
         let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE);
 
         let file = file.value(ctx)?;
 
-        let file_node = if let Some(user) = ctx.user_opt() {
-            commands::get_file_by_id(id)
-                .await
-                .and_then(|f| f.with_user(user))
-                .or_mutation_error(&error_message)?
-        } else {
-            ctx.file_access()
-                .clone()
-                .with_file_node_id(id)
-                .or_mutation_error(&error_message)?
-                .file_node()
-                .await
-                .or_mutation_error(&error_message)?
-        };
-
-        let blob = commands::get_or_insert_blob(&file.content)
-            .await
-            .or_mutation_error(&error_message)?;
+        let (file_node, blob) = tokio::try_join!(
+            async { commands::get_file_by_id(id).await?.with_user(user) },
+            commands::get_or_insert_blob(&file.content)
+        )
+        .or_mutation_error(&error_message)?;
 
         commands::update_file_blob(&file_node, &blob)
             .await

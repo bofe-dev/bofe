@@ -17,8 +17,8 @@ impl SessionObject<'_> {
         Ok(self.0.user().await.map(UserObject)?)
     }
 
-    async fn full_token(&self) -> String {
-        self.0.full_token()
+    async fn token(&self) -> &str {
+        &self.0.token
     }
 
     async fn expires_at(&self) -> DateTime<Utc> {

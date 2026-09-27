@@ -1,45 +1,80 @@
 use std::borrow::Cow;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use chrono::{DateTime, Utc};
+use jwt_simple::prelude::{A256KWKey, Claims, Duration, HS256Key, JWTClaims, MACLike};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::enums::ApplicationScope;
+use crate::config::APPLICATION_CONFIG;
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Application<'a> {
     pub id: Uuid,
     pub name: Cow<'a, str>,
-    pub(crate) token: Cow<'a, str>,
-    pub scopes: Vec<ApplicationScope>,
-    pub expires_at: DateTime<Utc>,
+    #[serde(skip_serializing)]
+    pub(crate) jwe_secret: Cow<'a, [u8]>,
+    #[serde(skip_serializing)]
+    pub(crate) jwt_secret: Cow<'a, [u8]>,
     pub deprecated_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
 }
 
 impl Application<'_> {
-    pub(crate) fn is_deprecated(&self) -> bool {
+    pub fn is_deprecated(&self) -> bool {
         self.deprecated_at.is_some()
     }
 
-    pub fn full_token(&self) -> String {
-        format!("{}:{}", self.id, self.token)
+    fn jwe_key(&self) -> Result<A256KWKey, jwt_simple::Error> {
+        A256KWKey::from_bytes(&self.jwe_secret).map(|key| key.with_key_id(self.id))
     }
 
-    pub fn has_all_scopes(&self) -> bool {
-        self.scopes.contains(&ApplicationScope::All)
+    pub fn jwe_secret_base64(&self) -> String {
+        STANDARD.encode(&self.jwe_secret)
     }
 
-    pub fn has_any_scopes(&self, scopes: &[ApplicationScope]) -> bool {
-        self.scopes.iter().any(|scope| scopes.contains(scope))
+    pub(crate) fn jwe_decrypt<T>(&self, token: &str) -> Result<JWTClaims<T>, jwt_simple::Error>
+    where
+        T: DeserializeOwned,
+    {
+        self.jwe_key()?.decrypt_token::<T>(token, None)
     }
 
-    pub fn has_files_scopes(&self) -> bool {
-        self.has_any_scopes(&[ApplicationScope::All, ApplicationScope::WriteFile])
+    #[allow(dead_code)]
+    pub(crate) fn jwe_encrypt<T>(&self, data: T) -> Result<String, jwt_simple::Error>
+    where
+        T: Serialize,
+    {
+        let claims = Claims::with_custom_claims(data, Duration::from_secs(APPLICATION_CONFIG.jwe_ttl_secs));
+
+        self.jwe_key()?.encrypt(claims)
     }
 
-    pub fn has_scope(&self, scope: ApplicationScope) -> bool {
-        self.scopes.contains(&scope)
+    fn jwt_key(&self) -> HS256Key {
+        HS256Key::from_bytes(&self.jwt_secret).with_key_id(&self.id.to_string())
+    }
+
+    pub fn jwt_secret_base64(&self) -> String {
+        STANDARD.encode(&self.jwt_secret)
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn jwt_authenticate<T>(&self, data: T) -> Result<String, jwt_simple::Error>
+    where
+        T: Serialize,
+    {
+        let claims = Claims::with_custom_claims(data, Duration::from_secs(APPLICATION_CONFIG.jwt_ttl_secs));
+
+        self.jwt_key().authenticate(claims)
+    }
+
+    pub(crate) fn jwt_verify<T>(&self, token: &str) -> Result<JWTClaims<T>, jwt_simple::Error>
+    where
+        T: DeserializeOwned,
+    {
+        self.jwt_key().verify_token::<T>(token, None)
     }
 }

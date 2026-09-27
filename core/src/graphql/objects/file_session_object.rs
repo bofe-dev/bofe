@@ -1,30 +1,22 @@
 use async_graphql::{ID, Object};
 use chrono::{DateTime, Utc};
 
-use crate::models::Application;
+use crate::models::FileSession;
 
-pub struct ApplicationObject<'a>(pub Application<'a>);
+pub struct FileSessionObject<'a>(pub FileSession<'a>);
 
 #[Object]
-impl ApplicationObject<'_> {
+impl FileSessionObject<'_> {
     async fn id(&self) -> ID {
         self.0.id.into()
     }
 
-    async fn name(&self) -> &str {
-        &self.0.name
-    }
-
-    async fn is_deprecated(&self) -> bool {
-        self.0.is_deprecated()
+    async fn token(&self) -> &str {
+        &self.0.token
     }
 
     async fn expires_at(&self) -> DateTime<Utc> {
         self.0.expires_at
-    }
-
-    async fn deprecated_at(&self) -> Option<DateTime<Utc>> {
-        self.0.deprecated_at
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

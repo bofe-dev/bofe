@@ -6,15 +6,16 @@ use chrono::Utc;
 use uuid::Uuid;
 use validator::Validate;
 
-use crate::constants::{CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN, CACHE_PREFIX_GET_SESSION_BY_ID};
+use crate::constants::{CACHE_PREFIX_GET_SESSION_BY_ID, CACHE_PREFIX_GET_SESSION_BY_TOKEN};
 use crate::enums::CountryCode;
-use crate::models::Session;
+use crate::models::{Application, Session};
 
 use crate::config::SESSION_CONFIG;
-use crate::models::Application;
 use crate::params::SessionParams;
 
-use super::*;
+use super::{
+    AsyncRedisCacheExt, OrValidationErrors, ValidatorResult, authenticate_user, random_string, redis_cache_store,
+};
 
 pub(crate) async fn delete_session(session: &Session<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -32,12 +33,16 @@ pub(crate) async fn delete_session(session: &Session<'_>) -> sqlx::Result<bool> 
 }
 
 async fn delete_session_cache(session: &Session<'_>) {
-    let full_token = session.full_token();
+    let token = session.token.to_string();
 
     tokio::join!(
         GET_SESSION_BY_ID.cache_delete(CACHE_PREFIX_GET_SESSION_BY_ID, &session.id),
-        GET_SESSION_BY_FULL_TOKEN.cache_delete(CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN, &full_token),
+        GET_SESSION_BY_TOKEN.cache_delete(CACHE_PREFIX_GET_SESSION_BY_TOKEN, &token),
     );
+}
+
+fn generate_session_token(user_id: Uuid) -> String {
+    format!("{user_id}{}", random_string(SESSION_CONFIG.token_length()))
 }
 
 #[concurrent_cached(
@@ -73,23 +78,14 @@ pub async fn get_session_by_id<'a>(id: Uuid) -> sqlx::Result<Session<'a>> {
 
 #[concurrent_cached(
     map_error = r##"|_| sqlx::Error::RowNotFound"##,
-    convert = r#"{ full_token.to_owned() }"#,
+    convert = r#"{ token.to_owned() }"#,
     ty = "AsyncRedisCache<String, Session>",
-    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN).await }"##
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_SESSION_BY_TOKEN).await }"##
 )]
-pub async fn get_session_by_full_token<'a>(full_token: &str) -> sqlx::Result<Session<'a>> {
-    if full_token.is_empty() {
+pub async fn get_session_by_token<'a>(token: &str) -> sqlx::Result<Session<'a>> {
+    if token.is_empty() {
         return Err(sqlx::Error::RowNotFound);
     }
-
-    let mut token_parts = full_token.splitn(2, ':');
-    let user_id = token_parts
-        .next()
-        .and_then(|id| Uuid::try_parse(id).ok())
-        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
-    let token = token_parts
-        .next()
-        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
 
     let db_pool = crate::db_pool().await;
 
@@ -109,9 +105,8 @@ pub async fn get_session_by_full_token<'a>(full_token: &str) -> sqlx::Result<Ses
             refreshed_at,
             created_at,
             updated_at
-        FROM sessions WHERE user_id = $1 AND token = $2 AND expires_at > current_timestamp LIMIT 1"#,
-        user_id, // $1
-        token,   // $2
+        FROM sessions WHERE token = $1 AND expires_at > current_timestamp LIMIT 1"#,
+        token, // $1
     )
     .fetch_one(db_pool)
     .await
@@ -130,7 +125,7 @@ pub(crate) async fn insert_session<'a>(
 
     let db_pool = crate::db_pool().await;
 
-    let token = random_string(SESSION_CONFIG.token_length());
+    let token = generate_session_token(user.id);
     let expires_at = Utc::now() + SESSION_CONFIG.ttl();
 
     let session = sqlx::query_as!(
@@ -168,7 +163,7 @@ pub(crate) async fn insert_session<'a>(
 pub(crate) async fn refresh_session<'a>(session: &Session<'_>) -> sqlx::Result<Session<'a>> {
     let db_pool = crate::db_pool().await;
 
-    let token = random_string(SESSION_CONFIG.token_length());
+    let token = generate_session_token(session.user_id);
     let expires_at = Utc::now() + SESSION_CONFIG.ttl();
 
     let session = sqlx::query_as!(
@@ -282,7 +277,7 @@ mod tests {
     async fn get_session_by_full_token_with_valid_params_returns_ok() {
         let session = insert_test_session().await;
 
-        let result = get_session_by_full_token(&session.full_token()).await;
+        let result = get_session_by_token(&session.token).await;
 
         assert!(result.is_ok());
 
@@ -294,7 +289,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_session_by_full_token_with_invalid_token_returns_err() {
-        let result = get_session_by_full_token(&fake_name()).await;
+        let result = get_session_by_token(&fake_name()).await;
 
         assert!(result.is_err());
     }

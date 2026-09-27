@@ -13,11 +13,12 @@ use validator::{ValidationError, ValidationErrors};
 mod application_commands;
 mod blob_commands;
 mod confirmation_commands;
-mod file_access_commands;
+mod file_application_commands;
 mod file_node_commands;
 mod file_node_insert_commands;
 mod file_node_trash_commands;
 mod file_node_update_commands;
+mod file_session_commands;
 mod session_commands;
 mod user_commands;
 mod user_email_commands;
@@ -26,11 +27,12 @@ mod user_password_commands;
 pub use application_commands::*;
 pub(crate) use blob_commands::*;
 pub use confirmation_commands::*;
-pub use file_access_commands::*;
+pub use file_application_commands::*;
 pub use file_node_commands::*;
 pub(crate) use file_node_insert_commands::*;
 pub(crate) use file_node_trash_commands::*;
 pub(crate) use file_node_update_commands::*;
+pub use file_session_commands::*;
 pub use session_commands::*;
 pub use user_commands::*;
 pub(crate) use user_email_commands::*;
@@ -55,6 +57,33 @@ where
             .await
             .async_cache_delete(key)
             .await;
+    }
+}
+
+trait OrSQLxError<T> {
+    fn or_invalid_argument(self, name: &str) -> Result<T, sqlx::Error>;
+
+    #[allow(dead_code)]
+    fn or_row_not_found(self) -> Result<T, sqlx::Error>;
+}
+
+impl<T> OrSQLxError<T> for Option<T> {
+    fn or_invalid_argument(self, name: &str) -> Result<T, sqlx::Error> {
+        self.ok_or_else(|| sqlx::Error::InvalidArgument(name.to_owned()))
+    }
+
+    fn or_row_not_found(self) -> Result<T, sqlx::Error> {
+        self.ok_or_else(|| sqlx::Error::RowNotFound)
+    }
+}
+
+impl<T, E> OrSQLxError<T> for Result<T, E> {
+    fn or_invalid_argument(self, name: &str) -> Result<T, sqlx::Error> {
+        self.map_err(|_| sqlx::Error::InvalidArgument(name.to_owned()))
+    }
+
+    fn or_row_not_found(self) -> Result<T, sqlx::Error> {
+        self.map_err(|_| sqlx::Error::RowNotFound)
     }
 }
 

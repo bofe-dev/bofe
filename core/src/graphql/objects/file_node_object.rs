@@ -1,9 +1,8 @@
-use async_graphql::{Context, ID, Object, Result};
+use async_graphql::{ID, Object, Result};
 use chrono::{DateTime, Utc};
 use url::Url;
 
 use crate::enums::{BlobFileType, FileNodeVisibility};
-use crate::graphql::context::ContextExt;
 use crate::models::FileNode;
 
 use super::UserObject;
@@ -28,21 +27,16 @@ impl FileNodeObject<'_> {
         &self.0.name
     }
 
-    async fn url(&self, ctx: &Context<'_>, #[graphql(default = false)] can_write: bool) -> Result<Option<Url>> {
-        let user_opt = ctx.user_opt();
-
-        Ok(self.0.url(user_opt, can_write).await?)
+    async fn url(&self) -> Result<Option<Url>> {
+        Ok(self.0.url().await?)
     }
 
     async fn thumbnail_url(
         &self,
-        ctx: &Context<'_>,
         #[graphql(default = 256)] width: u16,
         #[graphql(default = 256)] height: u16,
     ) -> Result<Option<Url>> {
-        let user_opt = ctx.user_opt();
-
-        Ok(self.0.thumbnail_url(user_opt, width, height).await?)
+        Ok(self.0.thumbnail_url(width, height).await?)
     }
 
     async fn visibility(&self) -> FileNodeVisibility {
