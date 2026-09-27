@@ -53,12 +53,12 @@ impl FileNode<'_> {
         self.name.split('.').collect::<Vec<&str>>()[0]
     }
 
-    pub async fn url(&self, user: Option<&User<'_>>, can_write: bool) -> anyhow::Result<Option<Url>> {
-        commands::get_file_url(user, self, can_write).await
+    pub async fn url(&self) -> anyhow::Result<Option<Url>> {
+        commands::get_file_url(self).await
     }
 
-    pub async fn thumbnail_url(&self, user: Option<&User<'_>>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
-        commands::get_file_thumbnail_url(user, self, width, height).await
+    pub async fn thumbnail_url(&self, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
+        commands::get_file_thumbnail_url(self, width, height).await
     }
 
     pub fn is_file(&self) -> bool {
@@ -79,6 +79,14 @@ impl FileNode<'_> {
 
     pub fn with_user(self, user: &User<'_>) -> sqlx::Result<Self> {
         if self.user_id != user.id {
+            return Err(sqlx::Error::RowNotFound);
+        }
+
+        Ok(self)
+    }
+
+    pub fn with_visibility_to(self, user: Option<&User<'_>>) -> sqlx::Result<Self> {
+        if !self.is_visible_to(user) {
             return Err(sqlx::Error::RowNotFound);
         }
 

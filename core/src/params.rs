@@ -4,7 +4,7 @@ use validator::{Validate, ValidationError};
 
 use crate::commands;
 use crate::constants::*;
-use crate::enums::ApplicationScope;
+use crate::enums::BlobFileType;
 use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
 
 #[derive(Validate)]
@@ -14,9 +14,7 @@ pub struct ApplicationParams {
         length(max = 255, message = "Must have at most 255 characters")
     )]
     pub name: String,
-    pub scopes: Vec<ApplicationScope>,
-    #[validate(custom(function = "validate_expires_at"))]
-    pub expires_at: Option<NaiveDate>,
+    pub deprecate: bool,
 }
 
 #[derive(async_graphql::InputObject, Validate)]
@@ -28,6 +26,19 @@ pub struct ConfirmationParams {
         length(max = 255, message = "Must have at most 255 characters")
     )]
     pub code: String,
+}
+
+#[derive(Validate)]
+pub struct FileApplicationParams {
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
+    pub name: String,
+    #[validate(length(min = 1, message = "Must have at least 1 item"))]
+    pub file_types: Vec<BlobFileType>,
+    pub can_write: bool,
+    pub deprecate: bool,
 }
 
 #[derive(async_graphql::InputObject, Validate)]
@@ -134,14 +145,6 @@ fn validate_birthdate(value: &NaiveDate) -> Result<(), ValidationError> {
 fn validate_email(value: &str) -> Result<(), ValidationError> {
     if commands::block_on(commands::user_email_exists(value)) {
         return Err(ERROR_ALREADY_EXISTS.clone());
-    }
-
-    Ok(())
-}
-
-fn validate_expires_at(value: &NaiveDate) -> Result<(), ValidationError> {
-    if *value <= Utc::now().date_naive() {
-        return Err(ERROR_IS_INVALID.clone());
     }
 
     Ok(())

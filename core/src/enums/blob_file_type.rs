@@ -2,7 +2,18 @@ use bytes::Bytes;
 use file_format::FileFormat;
 use serde::{Deserialize, Serialize};
 
-#[derive(async_graphql::Enum, sqlx::Type, strum::Display, Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(
+    async_graphql::Enum,
+    sqlx::Type,
+    strum::Display,
+    strum::EnumString,
+    Clone,
+    Copy,
+    Deserialize,
+    Eq,
+    PartialEq,
+    Serialize,
+)]
 #[sqlx(type_name = "blob_file_type")]
 pub enum BlobFileType {
     #[sqlx(rename = "application/pdf")]

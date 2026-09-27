@@ -1,4 +1,5 @@
 CREATE TYPE blob_file_type AS ENUM (
+    'application/json',
     'application/pdf',
     'image/gif',
     'image/jpeg',

@@ -21,22 +21,10 @@ pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfi
 
 #[derive(Envconfig)]
 pub(crate) struct ApplicationConfig {
-    #[envconfig(from = "APPLICATION_TOKEN_MIN_LENGTH", default = "64")]
-    token_min_length: u8,
-    #[envconfig(from = "APPLICATION_TOKEN_MAX_LENGTH", default = "128")]
-    token_max_length: u8,
-    #[envconfig(from = "APPLICATION_TTL_SECS", default = "31104000")]
-    ttl_secs: u64,
-}
-
-impl ApplicationConfig {
-    pub fn token_length(&self) -> RangeInclusive<u8> {
-        self.token_min_length..=self.token_max_length
-    }
-
-    pub fn ttl(&self) -> Duration {
-        Duration::from_secs(self.ttl_secs)
-    }
+    #[envconfig(from = "APPLICATION_JWE_TTL_SECS", default = "3600")]
+    pub jwe_ttl_secs: u64,
+    #[envconfig(from = "APPLICATION_JWT_TTL_SECS", default = "3600")]
+    pub jwt_ttl_secs: u64,
 }
 
 #[derive(Envconfig)]
@@ -83,23 +71,28 @@ pub(crate) struct DatabaseConfig {
 
 #[derive(Envconfig)]
 pub(crate) struct FileConfig {
-    #[envconfig(from = "FILE_ACCESS_TOKEN_MIN_LENGTH", default = "32")]
-    access_token_min_length: u8,
-    #[envconfig(from = "FILE_ACCESS_TOKEN_MAX_LENGTH", default = "64")]
-    access_token_max_length: u8,
-    #[envconfig(from = "FILE_ACCESS_TTL_SECS", default = "3600")]
-    access_ttl_secs: u64,
+    #[envconfig(from = "FILE_APPLICATION_JWE_TTL_SECS", default = "3600")]
+    pub file_application_jwe_ttl_secs: u64,
+    #[envconfig(from = "FILE_APPLICATION_JWT_TTL_SECS", default = "3600")]
+    pub file_application_jwt_ttl_secs: u64,
+
+    #[envconfig(from = "FILE_SESSION_TOKEN_MIN_LENGTH", default = "32")]
+    session_token_min_length: u8,
+    #[envconfig(from = "FILE_SESSION_TOKEN_MAX_LENGTH", default = "64")]
+    session_token_max_length: u8,
+    #[envconfig(from = "FILE_SESSION_TTL_SECS", default = "3600")]
+    session_ttl_secs: u64,
     #[envconfig(from = "FILE_BASE_URL", default = "http://127.0.0.1:8000/files/")]
     pub base_url: Url,
 }
 
 impl FileConfig {
-    pub fn access_token_length(&self) -> RangeInclusive<u8> {
-        self.access_token_min_length..=self.access_token_max_length
+    pub fn session_token_length(&self) -> RangeInclusive<u8> {
+        self.session_token_min_length..=self.session_token_max_length
     }
 
-    pub fn access_ttl(&self) -> Duration {
-        Duration::from_secs(self.access_ttl_secs)
+    pub fn session_ttl(&self) -> Duration {
+        Duration::from_secs(self.session_ttl_secs)
     }
 }
 

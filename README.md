@@ -61,35 +61,36 @@ With **Bofe** you can upload and manage your files.
 
 ## Environment variables
 
-| Name                         | Type    | Default                                      | Packages        |
-| ---------------------------- | ------- | -------------------------------------------- | --------------- |
-| API_ADDRESS                  | String  | 127.0.0.1:8000                               | api             |
-| API_CLIENT_IP_SOURCE         | String  | ConnectInfo                                  | api             |
-| APPLICATION_TOKEN_MIN_LENGTH | Number  | 64                                           | api             |
-| APPLICATION_TOKEN_MAX_LENGTH | Number  | 128                                          | api             |
-| APPLICATION_TTL_SECS         | Number  | 31104000                                     | api             |
-| BLOB_MAX_SIZE_BYTES          | Number  | 104857600                                    | api             |
-| BLOB_BASE_PATH               | String  | ./storage/blobs/                             | api,monitor     |
-| FILE_ACCESS_TOKEN_MIN_LENGTH | Number  | 32                                           | api             |
-| FILE_ACCESS_TOKEN_MAX_LENGTH | Number  | 64                                           | api             |
-| FILE_ACCESS_TTL_SECS         | Number  | 3600                                         | api             |
-| FILE_BASE_URL                | String  | http://127.0.0.1:8000/storage/               | api             |
-| CACHE_REDIS_URL              | String  | redis://127.0.0.1:6379/0                     | api,monitor     |
-| CACHE_TTL_SECS               | Number  | 3600                                         | api,monitor     |
-| CONFIRMATION_CODE_LENGTH     | Number  | 6                                            | api             |
-| DATABASE_MAX_CONNECTIONS     | Number  | 5                                            | api,monitor     |
-| DATABASE_URL                 | String  | postgres://bofe:bofe@127.0.0.1:5432/bofe_dev | api,monitor     |
-| MAILER_ENABLE                | Boolean | false                                        | monitor         |
-| MAILER_SENDER_ADDRESS        | String  | Bofe dev <no-reply@localhost>                | monitor         |
-| MAILER_SMTP_ADDRESS          | String  | localhost                                    | monitor         |
-| MAILER_SMTP_PASSWORD         | String  |                                              | monitor         |
-| MAILER_SMTP_SECURITY         | String  | none                                         | monitor         |
-| MAILER_SMTP_USERNAME         | String  |                                              | monitor         |
-| MAILER_SUPPORT_EMAIL_ADDRESS | String  | support@localhost                            | monitor         |
-| MONITOR_REDIS_URL            | String  | redis://127.0.0.1:6379/1                     | api,cli,monitor |
-| SESSION_TTL_SECS             | Number  | 2592000                                      | api             |
-| SESSION_TOKEN_MIN_LENGTH     | Number  | 64                                           | api             |
-| SESSION_TOKEN_MAX_LENGTH     | Number  | 128                                          | api             |
+| Name                          | Type    | Default                                      | Packages        |
+| ----------------------------- | ------- | -------------------------------------------- | --------------- |
+| API_ADDRESS                   | String  | 127.0.0.1:8000                               | api             |
+| API_CLIENT_IP_SOURCE          | String  | ConnectInfo                                  | api             |
+| APPLICATION_JWE_TTL_SECS      | Number  | 3600                                         | api             |
+| APPLICATION_JWT_TTL_SECS      | Number  | 3600                                         | api             |
+| BLOB_MAX_SIZE_BYTES           | Number  | 104857600                                    | api             |
+| BLOB_BASE_PATH                | String  | ./storage/blobs/                             | api,monitor     |
+| CACHE_REDIS_URL               | String  | redis://127.0.0.1:6379/0                     | api,monitor     |
+| CACHE_TTL_SECS                | Number  | 3600                                         | api,monitor     |
+| CONFIRMATION_CODE_LENGTH      | Number  | 6                                            | api             |
+| DATABASE_MAX_CONNECTIONS      | Number  | 5                                            | api,monitor     |
+| DATABASE_URL                  | String  | postgres://bofe:bofe@127.0.0.1:5432/bofe_dev | api,monitor     |
+| FILE_APPLICATION_JWE_TTL_SECS | Number  | 3600                                         | api             |
+| FILE_APPLICATION_JWT_TTL_SECS | Number  | 3600                                         | api             |
+| FILE_SESSION_TOKEN_MIN_LENGTH | Number  | 32                                           | api             |
+| FILE_SESSION_TOKEN_MAX_LENGTH | Number  | 64                                           | api             |
+| FILE_SESSION_TTL_SECS         | Number  | 86400                                        | api             |
+| FILE_BASE_URL                 | String  | http://127.0.0.1:8000/storage/               | api             |
+| MAILER_ENABLE                 | Boolean | false                                        | monitor         |
+| MAILER_SENDER_ADDRESS         | String  | Bofe dev <no-reply@localhost>                | monitor         |
+| MAILER_SMTP_ADDRESS           | String  | localhost                                    | monitor         |
+| MAILER_SMTP_PASSWORD          | String  |                                              | monitor         |
+| MAILER_SMTP_SECURITY          | String  | none                                         | monitor         |
+| MAILER_SMTP_USERNAME          | String  |                                              | monitor         |
+| MAILER_SUPPORT_EMAIL_ADDRESS  | String  | support@localhost                            | monitor         |
+| MONITOR_REDIS_URL             | String  | redis://127.0.0.1:6379/1                     | api,cli,monitor |
+| SESSION_TOKEN_MIN_LENGTH      | Number  | 64                                           | api             |
+| SESSION_TOKEN_MAX_LENGTH      | Number  | 128                                          | api             |
+| SESSION_TTL_SECS              | Number  | 2592000                                      | api             |
 
 ## License
 

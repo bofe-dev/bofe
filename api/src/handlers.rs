@@ -8,6 +8,7 @@ use axum::http::HeaderMap;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE};
 use axum::response::{IntoResponse, Result};
 use axum_client_ip::ClientIp;
+use bofe_core::models::{Application, FileApplication, FileSession, Session};
 use serde::Deserialize;
 
 use bofe_core::graphql::GraphqlSchema;
@@ -15,17 +16,19 @@ use bofe_core::{Info, commands};
 use uuid::Uuid;
 
 use crate::constants::RESPONSE_ERROR_BAD_REQUEST;
-use crate::helpers::{AuthenticationExt, AuthorizationBearer, HeaderMapExt, OrHttpError};
+use crate::helpers::{HeaderMapExt, OrHttpError, Resources, extract_user_from_request};
 
 #[derive(Deserialize)]
 pub struct FileQuery {
-    token: String,
+    app_token: Option<String>,
+    file_app_token: Option<String>,
     download: Option<bool>,
 }
 
 #[derive(Deserialize)]
 pub struct ThumbnailQuery {
-    token: String,
+    app_token: Option<String>,
+    file_app_token: Option<String>,
     width: Option<u16>,
     height: Option<u16>,
 }
@@ -38,13 +41,24 @@ struct WsInitialPayload {
 }
 
 #[allow(clippy::result_large_err)]
-pub async fn get_file(Path(id): Path<Uuid>, Query(params): Query<FileQuery>) -> Result<impl IntoResponse> {
-    let file_node = commands::get_file_by_id(id).await.or_not_found()?;
-    let _ = commands::get_file_access_by_token(&params.token)
+pub async fn get_file(
+    resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
+    file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
+    Path(id): Path<Uuid>,
+    Query(params): Query<FileQuery>,
+) -> Result<impl IntoResponse> {
+    let user_opt = extract_user_from_request(
+        resources_opt,
+        file_resources_opt,
+        params.app_token,
+        params.file_app_token,
+    )
+    .await?;
+
+    let file_node = commands::get_file_by_id(id)
         .await
-        .or_forbidden()?
-        .with_file_node(&file_node)
-        .or_forbidden()?;
+        .and_then(|f| f.with_visibility_to(user_opt.as_ref()))
+        .or_not_found()?;
 
     let blob = file_node
         .blob()
@@ -77,15 +91,23 @@ pub async fn get_file(Path(id): Path<Uuid>, Query(params): Query<FileQuery>) -> 
 
 #[allow(clippy::result_large_err)]
 pub async fn get_file_thumbnail(
+    resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
+    file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
     Path(id): Path<Uuid>,
     Query(params): Query<ThumbnailQuery>,
 ) -> Result<impl IntoResponse> {
-    let file_node = commands::get_file_by_id(id).await.or_not_found()?;
-    let _ = commands::get_file_access_by_token(&params.token)
+    let user_opt = extract_user_from_request(
+        resources_opt,
+        file_resources_opt,
+        params.app_token,
+        params.file_app_token,
+    )
+    .await?;
+
+    let file_node = commands::get_file_by_id(id)
         .await
-        .or_forbidden()?
-        .with_file_node(&file_node)
-        .or_forbidden()?;
+        .and_then(|f| f.with_visibility_to(user_opt.as_ref()))
+        .or_not_found()?;
 
     let blob = file_node
         .blob()
@@ -143,16 +165,12 @@ pub async fn get_graphql_ws(
 
                 let mut data = Data::default();
 
-                let application = commands::get_application_by_full_token(&payload.app_token).await?;
-
-                if !application.has_all_scopes() {
-                    return Err("Application does not have required scopes".into());
-                }
+                let application = commands::get_application_by_token(&payload.app_token).await?;
 
                 data.insert(application.clone());
 
                 if let Some(session_token) = payload.session_token {
-                    let session = commands::get_session_by_full_token(&session_token).await?;
+                    let session = commands::get_session_by_token(&session_token).await?;
                     let user = session.user().await?;
 
                     data.insert(session);
@@ -173,11 +191,10 @@ pub async fn get_index() -> impl IntoResponse {
 pub async fn post_graphql(
     req_headers: HeaderMap,
     ClientIp(client_ip): ClientIp,
-    authorization: Option<AuthorizationBearer>,
+    Resources((application, session_opt)): Resources<(Application<'static>, Option<Session<'static>>)>,
     State(schema): State<GraphqlSchema>,
     batch_request: GraphQLBatchRequest,
 ) -> Result<GraphQLResponse> {
-    let application = req_headers.application().await?;
     let l10n = req_headers.l10n();
 
     let mut batch_request = batch_request
@@ -186,18 +203,10 @@ pub async fn post_graphql(
         .data(client_ip)
         .data(l10n);
 
-    if application.has_all_scopes()
-        && let Some(session) = authorization.session_opt().await?
-    {
+    if let Some(session) = session_opt {
         let user = session.user().await.or_internal_server_error()?;
 
         batch_request = batch_request.data(session).data(user);
-    }
-
-    if application.has_files_scopes()
-        && let Some(file_access) = req_headers.file_access_opt().await?
-    {
-        batch_request = batch_request.data(file_access);
     }
 
     Ok(schema.execute_batch(batch_request).await.into())

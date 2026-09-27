@@ -1,16 +1,79 @@
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
 use chrono::Utc;
+use jwt_simple::prelude::{A256KWKey, Clock, HS256Key, JWEToken, JWTClaims, NoCustomClaims, Token};
+use serde::de::DeserializeOwned;
 use uuid::Uuid;
-use validator::Validate;
+use validator::{Validate, ValidationErrors};
 
-use crate::config::APPLICATION_CONFIG;
-use crate::constants::{CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN, CACHE_PREFIX_GET_APPLICATION_BY_ID};
-use crate::enums::ApplicationScope;
+use crate::constants::*;
 use crate::models::Application;
 use crate::params::ApplicationParams;
 
-use super::{AsyncRedisCacheExt, OrValidationErrors, ValidatorResult, random_string, redis_cache_store};
+use super::{AsyncRedisCacheExt, OrSQLxError, OrValidationErrors, ValidatorResult, redis_cache_store};
+
+async fn decode_application_encrypted_token<'a, T>(
+    application: &Application<'a>,
+    token: &str,
+) -> anyhow::Result<JWTClaims<T>>
+where
+    T: DeserializeOwned,
+{
+    application.jwe_decrypt::<T>(token)
+}
+
+#[concurrent_cached(
+    map_error = r##"|_| anyhow::anyhow!("Invalid token")"##,
+    convert = r#"{ format!("{}:{}", application.id, token.to_owned()) }"#,
+    ty = "AsyncRedisCache<String, JWTClaims<NoCustomClaims>>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_DECODE_APPLICATION_TOKEN).await }"##
+)]
+async fn decode_application_token<'a>(
+    application: &Application<'a>,
+    token: &str,
+) -> anyhow::Result<JWTClaims<NoCustomClaims>> {
+    application.jwt_verify::<NoCustomClaims>(token)
+}
+
+#[concurrent_cached(
+    map_error = r##"|_| anyhow::anyhow!("Invalid token")"##,
+    convert = r#"{ token.to_owned() }"#,
+    ty = "AsyncRedisCache<String, Uuid>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_EXTRACT_APPLICATION_ID_FROM_ENCRYPTED_TOKEN).await }"##
+)]
+async fn extract_application_id_from_encrypted_token(token: &str) -> anyhow::Result<Uuid> {
+    if token.is_empty() {
+        return Err(anyhow::anyhow!("Invalid token"));
+    }
+
+    let metadata = JWEToken::decode_metadata(token)?;
+    let id = metadata
+        .key_id()
+        .ok_or_else(|| anyhow::anyhow!("Invalid token"))?
+        .parse::<Uuid>()?;
+
+    Ok(id)
+}
+
+#[concurrent_cached(
+    map_error = r##"|_| anyhow::anyhow!("Invalid token")"##,
+    convert = r#"{ token.to_owned() }"#,
+    ty = "AsyncRedisCache<String, Uuid>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_EXTRACT_APPLICATION_ID_FROM_TOKEN).await }"##
+)]
+async fn extract_application_id_from_token(token: &str) -> anyhow::Result<Uuid> {
+    if token.is_empty() {
+        return Err(anyhow::anyhow!("Invalid token"));
+    }
+
+    let metadata = Token::decode_metadata(token)?;
+    let id = metadata
+        .key_id()
+        .ok_or_else(|| anyhow::anyhow!("Invalid token"))?
+        .parse::<Uuid>()?;
+
+    Ok(id)
+}
 
 pub async fn delete_application(application: &Application<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -27,56 +90,17 @@ pub async fn delete_application(application: &Application<'_>) -> sqlx::Result<b
     Ok(true)
 }
 async fn delete_application_cache(application: &Application<'_>) {
-    let token = application.token.to_string();
-
-    tokio::join!(
-        GET_APPLICATION_BY_ID.cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_ID, &application.id),
-        GET_APPLICATION_BY_FULL_TOKEN.cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN, &token),
-    );
+    GET_APPLICATION_BY_ID
+        .cache_delete(CACHE_PREFIX_GET_APPLICATION_BY_ID, &application.id)
+        .await;
 }
 
-pub async fn deprecate_application<'a>(application: &Application<'_>) -> sqlx::Result<Application<'a>> {
-    let db_pool = crate::db_pool().await;
-
-    let deprecated_application = sqlx::query_as!(
-        Application,
-        r#"UPDATE applications SET deprecated_at = current_timestamp WHERE id = $1 AND deprecated_at IS NULL
-        RETURNING
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at"#,
-        application.id // $1
-    )
-    .fetch_one(db_pool)
-    .await?;
-
-    delete_application_cache(application).await;
-
-    Ok(deprecated_application)
-}
 pub async fn get_all_applications<'a>() -> sqlx::Result<Vec<Application<'a>>> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query_as!(
-        Application,
-        r#"SELECT
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at
-        FROM applications"#
-    )
-    .fetch_all(db_pool)
-    .await
+    sqlx::query_as!(Application, "SELECT * FROM applications")
+        .fetch_all(db_pool)
+        .await
 }
 
 #[concurrent_cached(
@@ -87,63 +111,50 @@ pub async fn get_all_applications<'a>() -> sqlx::Result<Vec<Application<'a>>> {
 pub async fn get_application_by_id<'a>(id: Uuid) -> sqlx::Result<Application<'a>> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query_as!(
-        Application,
-        r#"SELECT
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at
-        FROM applications WHERE id = $1 AND expires_at > current_timestamp LIMIT 1"#,
-        id
-    )
-    .fetch_one(db_pool)
-    .await
+    sqlx::query_as!(Application, "SELECT * FROM applications WHERE id = $1 LIMIT 1", id)
+        .fetch_one(db_pool)
+        .await
 }
 
-#[concurrent_cached(
-    map_error = r##"|_| sqlx::Error::RowNotFound"##,
-    convert = r#"{ full_token.to_owned() }"#,
-    ty = "AsyncRedisCache<String, Application>",
-    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN).await }"##
-)]
-pub async fn get_application_by_full_token<'a>(full_token: &str) -> sqlx::Result<Application<'a>> {
-    if full_token.is_empty() {
+pub async fn get_application_by_encrypted_token<'a, T>(token: &str) -> sqlx::Result<(Application<'a>, T)>
+where
+    T: DeserializeOwned,
+{
+    let id = extract_application_id_from_encrypted_token(token)
+        .await
+        .or_invalid_argument("token")?;
+    let application = get_application_by_id(id).await?;
+
+    let claims = decode_application_encrypted_token::<T>(&application, token)
+        .await
+        .or_invalid_argument("token")?;
+
+    let expires_at = claims.expires_at.or_invalid_argument("token")?;
+
+    if expires_at < Clock::now_since_epoch() - JWT_TOKEN_TIME_TOLERANCE {
         return Err(sqlx::Error::RowNotFound);
     }
 
-    let mut token_parts = full_token.splitn(2, ':');
-    let id = token_parts
-        .next()
-        .and_then(|id| Uuid::try_parse(id).ok())
-        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
-    let token = token_parts
-        .next()
-        .ok_or_else(|| sqlx::Error::InvalidArgument("full_token".to_owned()))?;
+    Ok((application, claims.custom))
+}
 
-    let db_pool = crate::db_pool().await;
+pub async fn get_application_by_token<'a>(token: &str) -> sqlx::Result<Application<'a>> {
+    let id = extract_application_id_from_token(token)
+        .await
+        .or_invalid_argument("token")?;
+    let application = get_application_by_id(id).await?;
 
-    sqlx::query_as!(
-        Application,
-        r#"SELECT
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at
-        FROM applications WHERE id = $1 AND token = $2 AND expires_at > current_timestamp LIMIT 1"#,
-        id,    // $1
-        token, // $2
-    )
-    .fetch_one(db_pool)
-    .await
+    let claims = decode_application_token(&application, token)
+        .await
+        .or_invalid_argument("token")?;
+
+    let expires_at = claims.expires_at.or_invalid_argument("token")?;
+
+    if expires_at < Clock::now_since_epoch() - JWT_TOKEN_TIME_TOLERANCE {
+        return Err(sqlx::Error::RowNotFound);
+    }
+
+    Ok(application)
 }
 
 pub async fn insert_application<'a>(params: ApplicationParams) -> ValidatorResult<Application<'a>> {
@@ -152,28 +163,15 @@ pub async fn insert_application<'a>(params: ApplicationParams) -> ValidatorResul
     let db_pool = crate::db_pool().await;
 
     let name = params.name.trim();
-    let token = random_string(APPLICATION_CONFIG.token_length());
-    let expires_at = params
-        .expires_at
-        .map(|date| date.and_time(Utc::now().time()).and_utc())
-        .unwrap_or_else(|| Utc::now() + APPLICATION_CONFIG.ttl());
+    let jwe_secret = A256KWKey::generate().to_bytes();
+    let jwt_secret = HS256Key::generate().to_bytes();
 
     sqlx::query_as!(
         Application,
-        r#"INSERT INTO applications (name, token, scopes, expires_at) VALUES ($1, $2, $3, $4)
-        RETURNING
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at"#,
-        name,               // $1
-        token,              // $2
-        params.scopes as _, // $3
-        expires_at,         // $4
+        "INSERT INTO applications (name, jwe_secret, jwt_secret) VALUES ($1, $2, $3) RETURNING *",
+        name,       // $1
+        jwe_secret, // $2
+        jwt_secret, // $3
     )
     .fetch_one(db_pool)
     .await
@@ -186,30 +184,26 @@ pub async fn update_application<'a>(
 ) -> ValidatorResult<Application<'a>> {
     params.validate()?;
 
+    let name = params.name.trim();
+
+    if application.name == name && application.is_deprecated() == params.deprecate {
+        return Err(ValidationErrors::new());
+    }
+
     let db_pool = crate::db_pool().await;
 
-    let name = params.name.trim();
-    let expires_at = params
-        .expires_at
-        .map(|date| date.and_time(Utc::now().time()).and_utc())
-        .unwrap_or_else(|| Utc::now() + APPLICATION_CONFIG.ttl());
+    let deprecated_at = if params.deprecate {
+        Some(application.deprecated_at.unwrap_or_else(Utc::now))
+    } else {
+        None
+    };
 
     let updated_application = sqlx::query_as!(
         Application,
-        r#"UPDATE applications SET name = $2, scopes = $3, expires_at = $4 WHERE id = $1
-        RETURNING
-            id,
-            name,
-            token,
-            scopes AS "scopes!: Vec<ApplicationScope>",
-            expires_at,
-            deprecated_at,
-            created_at,
-            updated_at"#,
-        application.id,     // $1
-        name,               // $2
-        params.scopes as _, // $3
-        expires_at,         // $4
+        "UPDATE applications SET name = $2, deprecated_at = $3 WHERE id = $1 RETURNING *",
+        application.id, // $1
+        name,           // $2
+        deprecated_at,  // $3
     )
     .fetch_one(db_pool)
     .await
@@ -233,19 +227,6 @@ mod tests {
         let result = delete_application(&application).await;
 
         assert!(result.is_ok());
-    }
-
-    #[tokio::test]
-    async fn deprecate_application_with_valid_params_returns_ok() {
-        let application = insert_test_application().await;
-
-        let result = deprecate_application(&application).await;
-
-        assert!(result.is_ok());
-
-        let deprecated_application = result.unwrap();
-
-        assert!(deprecated_application.deprecated_at.is_some());
     }
 
     #[tokio::test]
@@ -283,10 +264,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_application_by_full_token_with_valid_params_returns_ok() {
+    async fn get_application_by_token_with_valid_params_returns_ok() {
         let application = insert_test_application().await;
 
-        let result = get_application_by_full_token(&application.full_token()).await;
+        let jwt_result = application.jwt_authenticate(NoCustomClaims {});
+
+        assert!(jwt_result.is_ok());
+
+        let token = jwt_result.unwrap();
+
+        let result = get_application_by_token(&token).await;
 
         assert!(result.is_ok());
 
@@ -297,8 +284,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_application_by_full_token_with_invalid_token_returns_err() {
-        let result = get_application_by_full_token(&fake_name()).await;
+    async fn get_application_by_token_with_invalid_token_returns_err() {
+        let result = get_application_by_token(&fake_name()).await;
 
         assert!(result.is_err());
     }
@@ -309,8 +296,7 @@ mod tests {
 
         let result = insert_application(ApplicationParams {
             name: name.clone(),
-            scopes: vec![],
-            expires_at: None,
+            deprecate: false,
         })
         .await;
 
@@ -325,8 +311,7 @@ mod tests {
     async fn insert_application_with_empty_name_returns_err() {
         let result = insert_application(ApplicationParams {
             name: String::new(),
-            scopes: vec![],
-            expires_at: None,
+            deprecate: false,
         })
         .await;
 
@@ -343,8 +328,7 @@ mod tests {
             &application,
             ApplicationParams {
                 name: name.clone(),
-                scopes: vec![],
-                expires_at: None,
+                deprecate: false,
             },
         )
         .await;
@@ -358,7 +342,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn uopdate_application_with_already_existing_name_returns_err() {
+    async fn update_application_with_already_existing_name_returns_err() {
         let application = insert_test_application().await;
         let application_2 = insert_test_application().await;
 
@@ -366,8 +350,7 @@ mod tests {
             &application,
             ApplicationParams {
                 name: application_2.name.to_string(),
-                scopes: vec![],
-                expires_at: None,
+                deprecate: false,
             },
         )
         .await;

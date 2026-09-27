@@ -182,7 +182,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_trashed_file_node_by_user_and_id_with_valid_params_returns_ok() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = file_node.user().await.unwrap();
 
         let result = move_file_node_to_trash(&file_node).await;
@@ -201,7 +201,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_trashed_file_node_by_user_and_id_with_invalid_user_returns_err() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = insert_test_user(None).await;
 
         let result = move_file_node_to_trash(&file_node).await;
@@ -215,7 +215,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_trashed_file_node_by_user_and_id_with_not_trashed_file_node_id_returns_err() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = file_node.user().await.unwrap();
 
         let result = get_trashed_file_node_by_user_and_id(&user, file_node.id).await;
@@ -225,7 +225,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn move_file_node_to_trash_with_valid_params_returns_ok() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
 
         let result = move_file_node_to_trash(&file_node).await;
 
@@ -239,7 +239,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn move_trashed_file_node_to_trash_returns_err() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = file_node.user().await.unwrap();
 
         let result = move_file_node_to_trash(&file_node).await;
@@ -255,7 +255,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn restore_file_node_from_trash_with_valid_params_returns_ok() {
-        let file_node = insert_test_file().await;
+        let file_node = insert_test_file(None).await;
         let user = file_node.user().await.unwrap();
 
         let result = move_file_node_to_trash(&file_node).await;
@@ -276,7 +276,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn restore_not_trashed_file_node_from_trash_returns_err() {
-        let trashed_file_node = insert_test_file().await;
+        let trashed_file_node = insert_test_file(None).await;
 
         let result = restore_file_node_from_trash(&trashed_file_node).await;
 

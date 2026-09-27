@@ -21,6 +21,7 @@ async-graphql = { workspace = true, features = [
     "url",
     "uuid",
 ] }
+base64 = "0.23.1"
 bytes = "1.12.1"
 bytesize = "2.7.0"
 cached = { version = "4.0.0", features = [
@@ -43,6 +44,7 @@ fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
 futures = "0.3.34"
 image = "0.25.10"
+jwt-simple = "0.15.0"
 rand = "0.10.2"
 regex = "1.13.1"
 resvg = "0.48.1"
@@ -53,7 +55,7 @@ sqlx = { version = "0.9.0", features = [
     "chrono",
     "postgres",
     "runtime-tokio",
-    "tls-native-tls",
+    "tls-rustls",
     "uuid",
 ] }
 strum = { version = "0.28.0", features = ["derive"] }

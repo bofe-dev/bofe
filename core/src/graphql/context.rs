@@ -3,16 +3,14 @@ use std::net::IpAddr;
 use async_graphql::Context;
 
 use crate::locales::L10n;
-use crate::models::{Application, FileAccess, Session, User};
+use crate::models::{Application, Session, User};
 
 pub trait ContextExt {
     fn application(&self) -> &Application<'_>;
 
+    fn application_opt(&self) -> Option<&Application<'_>>;
+
     fn client_ip(&self) -> &IpAddr;
-
-    fn file_access(&self) -> &FileAccess<'_>;
-
-    fn file_access_opt(&self) -> Option<&FileAccess<'_>>;
 
     fn l10n(&self) -> &L10n;
 
@@ -28,19 +26,15 @@ pub trait ContextExt {
 
 impl ContextExt for Context<'_> {
     fn application(&self) -> &Application<'_> {
-        self.data_unchecked::<Application<'_>>()
+        self.data_unchecked()
+    }
+
+    fn application_opt(&self) -> Option<&Application<'_>> {
+        self.data_opt()
     }
 
     fn client_ip(&self) -> &IpAddr {
         self.data_unchecked::<IpAddr>()
-    }
-
-    fn file_access(&self) -> &FileAccess<'_> {
-        self.data_unchecked()
-    }
-
-    fn file_access_opt(&self) -> Option<&FileAccess<'_>> {
-        self.data_opt()
     }
 
     fn l10n(&self) -> &L10n {

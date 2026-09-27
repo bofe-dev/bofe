@@ -13,6 +13,7 @@ pub struct User<'a> {
     pub username: Cow<'a, str>,
     pub email: Cow<'a, str>,
     pub email_confirmed_at: Option<DateTime<Utc>>,
+    #[serde(skip_serializing)]
     pub(crate) encrypted_password: Cow<'a, str>,
     pub full_name: Cow<'a, str>,
     pub display_name: Cow<'a, str>,

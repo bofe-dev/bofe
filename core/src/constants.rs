@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
+use jwt_simple::prelude::{DEFAULT_TIME_TOLERANCE_SECS, Duration};
 use regex::Regex;
 use validator::ValidationError;
 
@@ -33,13 +34,21 @@ pub const BLACKLISTED_USERNAMES: [&str; 26] = [
     "users",
 ];
 
-pub const CACHE_PREFIX_GET_APPLICATION_BY_FULL_TOKEN: &str = "get_application_by_full_token";
+pub const CACHE_PREFIX_DECODE_APPLICATION_TOKEN: &str = "decode_application_token";
+pub const CACHE_PREFIX_DECODE_FILE_APPLICATION_TOKEN: &str = "decode_file_application_token";
+pub const CACHE_PREFIX_EXTRACT_APPLICATION_ID_FROM_ENCRYPTED_TOKEN: &str =
+    "extract_application_id_from_encrypted_token";
+pub const CACHE_PREFIX_EXTRACT_APPLICATION_ID_FROM_TOKEN: &str = "extract_application_id_from_token";
+pub const CACHE_PREFIX_EXTRACT_FILE_APPLICATION_ID_FROM_TOKEN: &str = "extract_file_application_id_from_token";
+pub const CACHE_PREFIX_EXTRACT_FILE_APPLICATION_ID_FROM_ENCRYPTED_TOKEN: &str =
+    "extract_file_application_id_from_encrypted_token";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
+pub const CACHE_PREFIX_GET_FILE_APPLICATION_BY_ID: &str = "get_file_application_by_id";
 pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
-pub const CACHE_PREFIX_GET_FILE_ACCESS_BY_TOKEN: &str = "get_file_access_by_token";
 pub const CACHE_PREFIX_GET_FILE_NODE_BY_ID: &str = "get_file_node_by_id";
-pub const CACHE_PREFIX_GET_SESSION_BY_FULL_TOKEN: &str = "get_session_by_full_token";
+pub const CACHE_PREFIX_GET_FILE_SESSION_BY_TOKEN: &str = "get_file_session_by_token";
 pub const CACHE_PREFIX_GET_SESSION_BY_ID: &str = "get_session_by_id";
+pub const CACHE_PREFIX_GET_SESSION_BY_TOKEN: &str = "get_session_by_token";
 pub const CACHE_PREFIX_GET_USER_BY_ID: &str = "get_user_by_id";
 pub const CACHE_PREFIX_GET_USER_BY_USERNAME: &str = "get_user_by_username";
 pub const CACHE_PREFIX_GET_USER_BY_USERNAME_OR_EMAIL: &str = "get_user_by_username_or_email";
@@ -58,6 +67,7 @@ pub static ERROR_PASSWORD_MUST_CHANGE: LazyLock<ValidationError> = LazyLock::new
 
 pub const KEY_TEXT_FAILED_TO_CONFIRM_EMAIL: &str = "failed-to-confirm-email";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET: &str = "failed-to-confirm-password-reset";
+pub const KEY_TEXT_FAILED_TO_CREATE_FILE_SESSION: &str = "failed-to-create-file-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_FOLDER: &str = "failed-to-create-folder";
 pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
@@ -75,3 +85,5 @@ pub const KEY_TEXT_FAILED_TO_UPLOAD_FILE: &str = "failed-to-upload-file";
 
 pub static REGEX_FILE_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\A[^\/:*?"<>|]{1, 255}\z"#).unwrap());
 pub static REGEX_USERNAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[-_.]?([[:alnum:]]+[-_.]?)+\z").unwrap());
+
+pub const JWT_TOKEN_TIME_TOLERANCE: Duration = Duration::from_secs(DEFAULT_TIME_TOLERANCE_SECS);

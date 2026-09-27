@@ -12,9 +12,9 @@ use strum::IntoEnumIterator;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::enums::{ApplicationScope, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
-use crate::models::{Application, Blob, Confirmation, FileNode, Session, User};
-use crate::params::{ApplicationParams, FolderParams, SessionParams, UserParams};
+use crate::enums::{BlobFileType, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
+use crate::models::{Application, Blob, Confirmation, FileApplication, FileNode, Session, User};
+use crate::params::{ApplicationParams, FileApplicationParams, FolderParams, SessionParams, UserParams};
 
 pub fn fake_birthdate() -> NaiveDate {
     DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
@@ -75,13 +75,9 @@ pub fn fake_uuid() -> Uuid {
 pub async fn insert_test_application<'a>() -> Application<'a> {
     let name = fake_name();
 
-    commands::insert_application(ApplicationParams {
-        name,
-        scopes: vec![ApplicationScope::All],
-        expires_at: None,
-    })
-    .await
-    .expect("Could not insert application")
+    commands::insert_application(ApplicationParams { name, deprecate: false })
+        .await
+        .expect("Could not insert application")
 }
 
 pub async fn insert_test_blob<'a>() -> Blob<'a> {
@@ -106,8 +102,25 @@ pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) ->
         .expect("Could not insert confirmation")
 }
 
-pub async fn insert_test_file<'a>() -> FileNode<'a> {
-    let user = insert_test_user(None).await;
+pub async fn insert_test_file_application<'a>() -> FileApplication<'a> {
+    let name = fake_name();
+
+    commands::insert_file_application(FileApplicationParams {
+        name,
+        file_types: vec![BlobFileType::ImageJpeg],
+        can_write: false,
+        deprecate: false,
+    })
+    .await
+    .expect("Could not insert application")
+}
+
+pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {
+    let user = if let Some(user) = user {
+        user
+    } else {
+        &insert_test_user(None).await
+    };
     let blob = insert_test_blob().await;
     let name = fake_name();
 

@@ -5,15 +5,11 @@ use crate::{Info, commands};
 
 use super::context::ContextExt;
 use super::guards::UserGuard;
-use super::objects::{ApplicationObject, InfoObject, UserObject};
+use super::objects::{InfoObject, UserObject};
 pub struct QueryRoot;
 
 #[Object]
 impl QueryRoot {
-    async fn current_application<'a>(&self, ctx: &'a Context<'_>) -> ApplicationObject<'a> {
-        ApplicationObject(ctx.application().clone())
-    }
-
     async fn current_user<'a>(&self, ctx: &'a Context<'_>) -> Option<UserObject<'a>> {
         ctx.user_opt().map(|user| UserObject(user.clone()))
     }
