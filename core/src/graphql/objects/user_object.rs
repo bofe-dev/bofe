@@ -53,7 +53,12 @@ impl UserObject<'_> {
         let target_user = ctx.user_opt();
 
         let parent = if let Some(id) = parent_id {
-            Some(&commands::get_folder_by_user_and_id(&self.0, id, target_user).await?)
+            Some(
+                &commands::get_folder_by_id(id)
+                    .await?
+                    .with_user(&self.0)?
+                    .with_visibility_to(target_user)?,
+            )
         } else {
             None
         };
@@ -68,8 +73,10 @@ impl UserObject<'_> {
     async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let target_user = ctx.user_opt();
 
-        Ok(commands::get_file_node_by_user_and_id(&self.0, id, target_user)
-            .await
+        Ok(commands::get_file_node_by_id(id)
+            .await?
+            .with_user(&self.0)?
+            .with_visibility_to(target_user)
             .map(FileNodeObject)?)
     }
 
