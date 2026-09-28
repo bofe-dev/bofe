@@ -1,4 +1,5 @@
 use async_graphql::{Context, Object, Result};
+use uuid::Uuid;
 
 use crate::graphql::objects::FileNodeObject;
 use crate::{Info, commands};
@@ -16,6 +17,33 @@ impl QueryRoot {
 
     async fn info(&self) -> InfoObject {
         InfoObject(Info::default())
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn my_file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
+        let user = ctx.user();
+
+        let parent = if let Some(id) = parent_id {
+            Some(&commands::get_folder_by_id(id).await?.with_user(user)?)
+        } else {
+            None
+        };
+
+        Ok(commands::get_file_nodes(user, parent, Some(user))
+            .await?
+            .into_iter()
+            .map(FileNodeObject)
+            .collect())
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn my_file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+
+        Ok(commands::get_file_node_by_id(id)
+            .await?
+            .with_user(user)
+            .map(FileNodeObject)?)
     }
 
     #[graphql(guard = "UserGuard")]
