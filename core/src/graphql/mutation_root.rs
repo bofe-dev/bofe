@@ -73,7 +73,7 @@ impl MutationRoot {
         commands::insert_folder(user, params)
             .await
             .map(FileNodeObject)
-            .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER), None))
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER))
     }
 
     #[graphql(guard = "GuestGuard")]
