@@ -1,5 +1,6 @@
 failed-to-confirm-email = Error al confirmar correo electrónico
 failed-to-confirm-password-reset = Error al confirmar restablecimiento de contraseña
+failed-to-create-folder = Error al crear carpeta
 failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario
 failed-to-delete-file-node = Error al eliminar archivo o carpeta

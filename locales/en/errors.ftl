@@ -1,5 +1,6 @@
 failed-to-confirm-email = Failed to confirm email
 failed-to-confirm-password-reset = Failed to confirm password reset
+failed-to-create-folder = Failed to create folder
 failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
 failed-to-delete-file-node = Failed to delete file or folder
