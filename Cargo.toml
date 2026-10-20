@@ -11,18 +11,18 @@ repository = "https://github.com/bofe-dev/bofe"
 
 [workspace.dependencies]
 anyhow = "1.0.104"
-apalis = "1.0.0-rc.10"
+apalis = "1.0.0"
 async-graphql = { version = "8.0.0-rc.5", default-features = false }
 chrono = { version = "0.4.45", features = ["serde"] }
 envconfig = "0.11.1"
 serde = "1.0.229"
-serde_json = "1.0.151"
-tokio = { version = "1.53.1", features = [
+serde_json = "1.0.154"
+tokio = { version = "1.54.0", features = [
     "macros",
     "rt-multi-thread",
     "signal",
 ] }
 tracing = "0.1.44"
 url = { version = "2.5.8", features = ["serde"] }
-uuid = { version = "1.26.1", features = ["serde"] }
+uuid = { version = "1.28.0", features = ["serde"] }
 bofe-core.path = "./core"
