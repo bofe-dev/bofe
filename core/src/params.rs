@@ -1,4 +1,6 @@
 use chrono::{NaiveDate, Utc};
+use serde::Deserialize;
+use serde::Serialize;
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
@@ -36,9 +38,16 @@ pub struct FileApplicationParams {
     )]
     pub name: String,
     #[validate(length(min = 1, message = "Must have at least 1 item"))]
-    pub file_types: Vec<BlobFileType>,
+    pub accepted_files: Vec<FileApplicationAcceptedFileParams>,
     pub can_write: bool,
     pub deprecate: bool,
+}
+
+#[derive(Deserialize, Serialize, Validate)]
+pub struct FileApplicationAcceptedFileParams {
+    pub file_type: BlobFileType,
+    #[validate(length(min = 1, message = "Must have at least 1 item"))]
+    pub extensions: Vec<String>,
 }
 
 #[derive(async_graphql::InputObject, Validate)]

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use tokio::fs::File;
 use uuid::Uuid;
 
 use crate::commands;
@@ -19,11 +20,11 @@ pub struct Blob<'a> {
 }
 
 impl Blob<'_> {
-    pub fn directory(&self) -> PathBuf {
+    pub(crate) fn directory(&self) -> PathBuf {
         BLOB_CONFIG.base_path.join(format!("{}", self.id))
     }
 
-    pub fn path(&self) -> PathBuf {
+    pub(crate) fn path(&self) -> PathBuf {
         self.directory().join(format!("default.{}", self.file_type.extension()))
     }
 
@@ -35,18 +36,22 @@ impl Blob<'_> {
         }
     }
 
-    pub fn thumbnail_path(&self, width: u16, height: u16) -> PathBuf {
+    pub(crate) fn thumbnail_path(&self, width: u16, height: u16) -> PathBuf {
         self.directory().join(format!(
             "thumbnail-{width}x{height}.{}",
             self.thumbnail_file_type().extension()
         ))
     }
 
-    pub fn read(&self) -> std::io::Result<Vec<u8>> {
-        std::fs::read(self.path())
+    pub async fn open_file(&self) -> std::io::Result<File> {
+        File::open(self.path()).await
     }
 
-    pub fn read_thumbnail(&self, width: u16, height: u16) -> anyhow::Result<Vec<u8>> {
-        commands::get_or_create_blob_thumbnail(self, width, height)
+    pub async fn open_thumbnail_file(&self, width: u16, height: u16) -> anyhow::Result<File> {
+        commands::get_or_create_blob_thumbnail(self, width, height).await
+    }
+
+    pub(crate) async fn read_file(&self) -> std::io::Result<Vec<u8>> {
+        tokio::fs::read(self.path()).await
     }
 }

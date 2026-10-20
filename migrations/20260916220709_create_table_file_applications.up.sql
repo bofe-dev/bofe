@@ -1,7 +1,7 @@
 CREATE TABLE file_applications (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     name citext NOT NULL,
-    file_types blob_file_type [] NOT NULL,
+    accepted_files jsonb NOT NULL,
     can_write bool NOT NULL DEFAULT FALSE,
     jwe_secret bytea NOT NULL,
     jwt_secret bytea NOT NULL,

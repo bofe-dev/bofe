@@ -6,16 +6,35 @@ use chrono::{DateTime, Utc};
 use jwt_simple::prelude::{A256KWKey, Claims, Duration, HS256Key, JWTClaims, MACLike};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::config::FILE_CONFIG;
 use crate::enums::BlobFileType;
+use crate::params::FileApplicationAcceptedFileParams;
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+pub struct FileApplicationAcceptedFile<'a> {
+    pub file_type: BlobFileType,
+    pub extensions: Cow<'a, [String]>,
+}
+
+pub type FileApplicationAcceptedFiles<'a> = Json<Vec<FileApplicationAcceptedFile<'a>>>;
+
+impl From<&FileApplicationAcceptedFileParams> for FileApplicationAcceptedFile<'_> {
+    fn from(value: &FileApplicationAcceptedFileParams) -> Self {
+        FileApplicationAcceptedFile {
+            file_type: value.file_type,
+            extensions: Cow::Owned(value.extensions.clone()),
+        }
+    }
+}
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct FileApplication<'a> {
     pub id: Uuid,
     pub name: Cow<'a, str>,
-    pub file_types: Cow<'a, [BlobFileType]>,
+    pub accepted_files: FileApplicationAcceptedFiles<'a>,
     pub can_write: bool,
     #[serde(skip_serializing)]
     pub(crate) jwe_secret: Cow<'a, [u8]>,

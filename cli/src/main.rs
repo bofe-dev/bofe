@@ -1,12 +1,9 @@
-use std::str::FromStr;
-
-use bofe_core::enums::BlobFileType;
 use bofe_core::models::{Application, FileApplication};
 use clap::{Parser, Subcommand};
 
 use bofe_core::commands;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-use bofe_core::params::{ApplicationParams, FileApplicationParams};
+use bofe_core::params::{ApplicationParams, FileApplicationAcceptedFileParams, FileApplicationParams};
 use uuid::Uuid;
 
 #[derive(Parser)]
@@ -62,7 +59,7 @@ enum FileApplicationsCommand {
         #[arg(short, long)]
         name: String,
         #[arg(short, long, value_delimiter = ',')]
-        file_types: Vec<String>,
+        accepted_files: Vec<String>,
         #[arg(short, long, default_value = "false")]
         can_write: bool,
     },
@@ -73,7 +70,7 @@ enum FileApplicationsCommand {
         #[arg(short, long)]
         name: Option<String>,
         #[arg(short, long, value_delimiter = ',')]
-        file_types: Option<Vec<String>>,
+        accepted_files: Option<Vec<String>>,
         #[arg(short, long)]
         can_write: Option<bool>,
         #[arg(short, long)]
@@ -117,11 +114,11 @@ Environment variables:\nFILE_APP_ID={}\nFILE_APP_JWE_SECRET={}\nFILE_APP_JWT_SEC
         file_application.id,
         file_application.name,
         file_application
-            .file_types
+            .accepted_files
             .iter()
-            .map(|file_type| file_type.to_string())
+            .map(|accepted_file| serde_json::to_string(accepted_file).expect("Could not serialize accepted file"))
             .collect::<Vec<_>>()
-            .join(","),
+            .join(", "),
         file_application.can_write,
         file_application.is_deprecated(),
         file_application.id,
@@ -201,18 +198,18 @@ async fn main() {
             command:
                 FileApplicationsCommand::Create {
                     name,
-                    file_types,
+                    accepted_files,
                     can_write,
                 },
         } => {
-            let file_types = file_types
+            let accepted_files = accepted_files
                 .iter()
-                .map(|file_type| BlobFileType::from_str(file_type).expect("Invalid file type"))
+                .map(|accepted_file| serde_json::from_str(accepted_file).expect("Could not deserialize accepted file"))
                 .collect::<Vec<_>>();
 
             let file_application = commands::insert_file_application(FileApplicationParams {
                 name: name.clone(),
-                file_types,
+                accepted_files,
                 can_write: *can_write,
                 deprecate: false,
             })
@@ -227,7 +224,7 @@ async fn main() {
                 FileApplicationsCommand::Update {
                     id,
                     name,
-                    file_types,
+                    accepted_files,
                     can_write,
                     deprecate,
                 },
@@ -238,12 +235,22 @@ async fn main() {
 
             let name = name.clone().unwrap_or_else(|| file_application.name.to_string());
 
-            let file_types = file_types.as_ref().map_or_else(
-                || file_application.file_types.to_vec(),
-                |types| {
-                    types
+            let accepted_files = accepted_files.as_ref().map_or_else(
+                || {
+                    file_application
+                        .accepted_files
                         .iter()
-                        .map(|file_type| BlobFileType::from_str(file_type).expect("Invalid file type"))
+                        .map(|accepted_file| FileApplicationAcceptedFileParams {
+                            file_type: accepted_file.file_type,
+                            extensions: accepted_file.extensions.to_vec(),
+                        })
+                        .collect::<Vec<_>>()
+                },
+                |af| {
+                    af.iter()
+                        .map(|accepted_file| {
+                            serde_json::from_str(accepted_file).expect("Could not deserialize accepted file")
+                        })
                         .collect::<Vec<_>>()
                 },
             );
@@ -255,7 +262,7 @@ async fn main() {
                 &file_application,
                 FileApplicationParams {
                     name,
-                    file_types,
+                    accepted_files,
                     can_write,
                     deprecate,
                 },

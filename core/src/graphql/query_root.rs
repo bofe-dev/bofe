@@ -20,7 +20,7 @@ impl QueryRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn my_file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
+    async fn file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
         let user = ctx.user();
 
         let parent = if let Some(id) = parent_id {
@@ -37,7 +37,7 @@ impl QueryRoot {
     }
 
     #[graphql(guard = "UserGuard")]
-    async fn my_file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
+    async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
 
         Ok(commands::get_file_node_by_id(id)

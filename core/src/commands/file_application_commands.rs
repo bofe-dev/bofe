@@ -3,12 +3,12 @@ use cached::macros::concurrent_cached;
 use chrono::Utc;
 use jwt_simple::prelude::{A256KWKey, Clock, HS256Key, JWEToken, JWTClaims, NoCustomClaims, Token};
 use serde::de::DeserializeOwned;
+use sqlx::types::Json;
 use uuid::Uuid;
 use validator::{Validate, ValidationErrors};
 
 use crate::constants::*;
-use crate::enums::BlobFileType;
-use crate::models::FileApplication;
+use crate::models::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles};
 use crate::params::FileApplicationParams;
 
 use super::{AsyncRedisCacheExt, OrSQLxError, OrValidationErrors, ValidatorResult, redis_cache_store};
@@ -104,7 +104,7 @@ pub async fn get_all_file_applications<'a>() -> sqlx::Result<Vec<FileApplication
         r#"SELECT
             id,
             name,
-            file_types AS "file_types!: Vec<BlobFileType>",
+            accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
             can_write,
             jwe_secret,
             jwt_secret,
@@ -130,7 +130,7 @@ pub async fn get_file_application_by_id<'a>(id: Uuid) -> sqlx::Result<FileApplic
         r#"SELECT
             id,
             name,
-            file_types AS "file_types!: Vec<BlobFileType>",
+            accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
             can_write,
             jwe_secret,
             jwt_secret,
@@ -191,27 +191,35 @@ pub async fn insert_file_application<'a>(params: FileApplicationParams) -> Valid
     let db_pool = crate::db_pool().await;
 
     let name = params.name.trim();
+    let accepted_files = Json(
+        params
+            .accepted_files
+            .iter()
+            .map(|acceped_file| acceped_file.into())
+            .collect::<Vec<FileApplicationAcceptedFile<'_>>>(),
+    );
     let jwe_secret = A256KWKey::generate().to_bytes();
     let jwt_secret = HS256Key::generate().to_bytes();
 
     sqlx::query_as!(
         FileApplication,
-        r#"INSERT INTO file_applications (name, file_types, can_write, jwe_secret, jwt_secret) VALUES ($1, $2, $3, $4, $5)
+        r#"INSERT INTO file_applications (name, accepted_files, can_write, jwe_secret, jwt_secret)
+        VALUES ($1, $2, $3, $4, $5)
         RETURNING
             id,
             name,
-            file_types AS "file_types!: Vec<BlobFileType>",
+            accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
             can_write,
             jwe_secret,
             jwt_secret,
             deprecated_at,
             created_at,
             updated_at"#,
-        name,                   // $1
-        params.file_types as _, // $2
-        params.can_write,       // $3
-        jwe_secret,             // $4
-        jwt_secret,             // $5
+        name,                // $1
+        accepted_files as _, // $2
+        params.can_write,    // $3
+        jwe_secret,          // $4
+        jwt_secret,          // $5
     )
     .fetch_one(db_pool)
     .await
@@ -225,9 +233,16 @@ pub async fn update_file_application<'a>(
     params.validate()?;
 
     let name = params.name.trim();
+    let accepted_files = Json(
+        params
+            .accepted_files
+            .iter()
+            .map(|acceped_file| acceped_file.into())
+            .collect::<Vec<FileApplicationAcceptedFile<'_>>>(),
+    );
 
     if file_application.name == name
-        && file_application.file_types == params.file_types
+        && file_application.accepted_files == accepted_files
         && file_application.can_write == params.can_write
         && file_application.is_deprecated() == params.deprecate
     {
@@ -244,22 +259,22 @@ pub async fn update_file_application<'a>(
 
     let updated_file_application = sqlx::query_as!(
         FileApplication,
-        r#"UPDATE file_applications SET name = $2, file_types = $3, can_write = $4, deprecated_at = $5 WHERE id = $1
+        r#"UPDATE file_applications SET name = $2, accepted_files = $3, can_write = $4, deprecated_at = $5 WHERE id = $1
         RETURNING
             id,
             name,
-            file_types AS "file_types!: Vec<BlobFileType>",
+            accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
             can_write,
             jwe_secret,
             jwt_secret,
             deprecated_at,
             created_at,
             updated_at"#,
-        file_application.id,    // $1
-        name,                   // $2
-        params.file_types as _, // $3
-        params.can_write,       // $4
-        deprecated_at,          // $5
+        file_application.id, // $1
+        name,                // $2
+        accepted_files as _, // $3
+        params.can_write,    // $4
+        deprecated_at,       // $5
     )
     .fetch_one(db_pool)
     .await
@@ -272,6 +287,8 @@ pub async fn update_file_application<'a>(
 
 #[cfg(test)]
 mod tests {
+    use crate::enums::BlobFileType;
+    use crate::params::FileApplicationAcceptedFileParams;
     use crate::test_utils::{fake_name, fake_uuid, insert_test_file_application};
 
     use super::*;
@@ -379,7 +396,10 @@ mod tests {
 
         let result = insert_file_application(FileApplicationParams {
             name: name.clone(),
-            file_types: vec![BlobFileType::ImageJpeg],
+            accepted_files: vec![FileApplicationAcceptedFileParams {
+                extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
+                file_type: BlobFileType::ImageJpeg,
+            }],
             can_write: false,
             deprecate: false,
         })
@@ -396,7 +416,10 @@ mod tests {
     async fn insert_file_application_with_empty_name_returns_err() {
         let result = insert_file_application(FileApplicationParams {
             name: String::new(),
-            file_types: vec![BlobFileType::ImageJpeg],
+            accepted_files: vec![FileApplicationAcceptedFileParams {
+                extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
+                file_type: BlobFileType::ImageJpeg,
+            }],
             can_write: false,
             deprecate: false,
         })
@@ -415,7 +438,10 @@ mod tests {
             &file_application,
             FileApplicationParams {
                 name: name.clone(),
-                file_types: vec![BlobFileType::ImageJpeg],
+                accepted_files: vec![FileApplicationAcceptedFileParams {
+                    extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
+                    file_type: BlobFileType::ImageJpeg,
+                }],
                 can_write: false,
                 deprecate: false,
             },
@@ -439,7 +465,10 @@ mod tests {
             &file_application,
             FileApplicationParams {
                 name: file_application_2.name.to_string(),
-                file_types: vec![BlobFileType::ImageJpeg],
+                accepted_files: vec![FileApplicationAcceptedFileParams {
+                    extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
+                    file_type: BlobFileType::ImageJpeg,
+                }],
                 can_write: false,
                 deprecate: false,
             },
