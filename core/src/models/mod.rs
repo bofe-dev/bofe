@@ -10,7 +10,7 @@ mod user;
 pub use application::Application;
 pub use blob::Blob;
 pub use confirmation::Confirmation;
-pub use file_application::FileApplication;
+pub use file_application::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles};
 pub use file_node::FileNode;
 pub use file_session::FileSession;
 pub use session::Session;

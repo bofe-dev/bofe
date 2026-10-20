@@ -64,15 +64,14 @@ where
     type Rejection = (StatusCode, Json<serde_json::Value>);
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Option<Self>, Self::Rejection> {
-        let (application_opt, mut session_opt) = tokio::try_join!(
-            async {
-                let Some(application_token) = parts.headers.application_token() else {
-                    return Ok(None);
-                };
+        let Some(application_token) = parts.headers.application_token() else {
+            return Ok(None);
+        };
 
+        let (application, mut session_opt) = tokio::try_join!(
+            async {
                 commands::get_application_by_token(application_token)
                     .await
-                    .map(Some)
                     .map_err(|_| RESPONSE_ERROR_FORBIDDEN.clone())
             },
             async {
@@ -89,19 +88,15 @@ where
             }
         )?;
 
-        Ok(if let Some(application) = application_opt {
-            if let Some(session) = session_opt {
-                session_opt = Some(
-                    session
-                        .with_application(&application)
-                        .map_err(|_| RESPONSE_ERROR_UNAUTHORIZED.clone())?,
-                );
-            }
+        if let Some(session) = session_opt {
+            session_opt = Some(
+                session
+                    .with_application(&application)
+                    .map_err(|_| RESPONSE_ERROR_UNAUTHORIZED.clone())?,
+            );
+        }
 
-            Some(Resources((application, session_opt)))
-        } else {
-            None
-        })
+        Ok(Some(Resources((application, session_opt))))
     }
 }
 
@@ -112,15 +107,14 @@ where
     type Rejection = (StatusCode, Json<serde_json::Value>);
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Option<Self>, Self::Rejection> {
-        let (file_application_opt, mut file_session_opt) = tokio::try_join!(
-            async {
-                let Some(file_application_token) = parts.headers.file_application_token() else {
-                    return Ok(None);
-                };
+        let Some(file_application_token) = parts.headers.file_application_token() else {
+            return Ok(None);
+        };
 
+        let (file_application, mut file_session_opt) = tokio::try_join!(
+            async {
                 commands::get_file_application_by_token(file_application_token)
                     .await
-                    .map(Some)
                     .map_err(|_| RESPONSE_ERROR_FORBIDDEN.clone())
             },
             async {
@@ -137,19 +131,15 @@ where
             }
         )?;
 
-        Ok(if let Some(file_application) = file_application_opt {
-            if let Some(file_session) = file_session_opt {
-                file_session_opt = Some(
-                    file_session
-                        .with_file_application(&file_application)
-                        .map_err(|_| RESPONSE_ERROR_UNAUTHORIZED.clone())?,
-                );
-            }
+        if let Some(file_session) = file_session_opt {
+            file_session_opt = Some(
+                file_session
+                    .with_file_application(&file_application)
+                    .map_err(|_| RESPONSE_ERROR_UNAUTHORIZED.clone())?,
+            );
+        }
 
-            Some(Resources((file_application, file_session_opt)))
-        } else {
-            None
-        })
+        Ok(Some(Resources((file_application, file_session_opt))))
     }
 }
 

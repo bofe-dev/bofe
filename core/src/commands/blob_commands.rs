@@ -10,6 +10,7 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use resvg::tiny_skia::Pixmap;
 use resvg::usvg::{self, Transform};
 use sha2::{Digest, Sha256};
+use tokio::fs::File;
 use uuid::Uuid;
 
 use crate::config::BLOB_CONFIG;
@@ -19,11 +20,11 @@ use crate::models::Blob;
 
 use super::redis_cache_store;
 
-pub(crate) fn get_or_create_blob_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::Result<Vec<u8>> {
+pub(crate) async fn get_or_create_blob_thumbnail(blob: &Blob<'_>, width: u16, height: u16) -> anyhow::Result<File> {
     let thumbnail_path = blob.thumbnail_path(width, height);
 
     if thumbnail_path.exists() {
-        return Ok(std::fs::read(&thumbnail_path)?);
+        return Ok(File::open(&thumbnail_path).await?);
     }
 
     if !(2..=1024).contains(&width)
@@ -41,14 +42,14 @@ pub(crate) fn get_or_create_blob_thumbnail(blob: &Blob, width: u16, height: u16)
         BlobFileType::ImageGif | BlobFileType::ImageJpeg | BlobFileType::ImagePng | BlobFileType::ImageWebp => {
             create_blob_image_thumbnail(blob, width, height)
         }
-        BlobFileType::ImageSvgXml => create_blob_image_svg_thumbnail(blob, width, height),
+        BlobFileType::ImageSvgXml => create_blob_image_svg_thumbnail(blob, width, height).await,
         BlobFileType::VideoMp4 | BlobFileType::VideoOgg | BlobFileType::VideoWebm => {
             create_blob_video_thumbnail(blob, width, height)
         }
         _ => Err(anyhow::anyhow!("This file type does not support thumbnails")),
     }?;
 
-    Ok(std::fs::read(&thumbnail_path)?)
+    Ok(File::open(&thumbnail_path).await?)
 }
 
 fn create_blob_document_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::Result<()> {
@@ -139,8 +140,8 @@ fn create_blob_image_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::
     Ok(())
 }
 
-fn create_blob_image_svg_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::Result<()> {
-    let svg_data = blob.read()?;
+async fn create_blob_image_svg_thumbnail(blob: &Blob<'_>, width: u16, height: u16) -> anyhow::Result<()> {
+    let svg_data = blob.read_file().await?;
 
     let tree = usvg::Tree::from_data(&svg_data, &usvg::Options::default())?;
     let mut pixmap = Pixmap::new(width as u32, height as u32).expect("Could not create pixmap");
@@ -335,9 +336,12 @@ mod tests {
         let blob = result.unwrap();
 
         assert_eq!(blob.size_bytes, content.len() as i64);
-        assert!(blob.read().is_ok());
 
-        let blob_content = blob.read().unwrap();
+        let blob_read = blob.read_file().await;
+
+        assert!(blob_read.is_ok());
+
+        let blob_content = blob_read.unwrap();
 
         assert_eq!(blob_content, content);
     }

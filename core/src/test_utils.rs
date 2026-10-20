@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::commands;
 use crate::enums::{BlobFileType, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
 use crate::models::{Application, Blob, Confirmation, FileApplication, FileNode, Session, User};
-use crate::params::{ApplicationParams, FileApplicationParams, FolderParams, SessionParams, UserParams};
+use crate::params::*;
 
 pub fn fake_birthdate() -> NaiveDate {
     DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
@@ -107,7 +107,10 @@ pub async fn insert_test_file_application<'a>() -> FileApplication<'a> {
 
     commands::insert_file_application(FileApplicationParams {
         name,
-        file_types: vec![BlobFileType::ImageJpeg],
+        accepted_files: vec![FileApplicationAcceptedFileParams {
+            extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
+            file_type: BlobFileType::ImageJpeg,
+        }],
         can_write: false,
         deprecate: false,
     })
@@ -124,7 +127,7 @@ pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {
     let blob = insert_test_blob().await;
     let name = fake_name();
 
-    commands::insert_file(&user, None, &blob, &name)
+    commands::insert_file(user, None, &blob, &name)
         .await
         .expect("Could not insert file")
 }
