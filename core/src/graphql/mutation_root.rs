@@ -166,8 +166,9 @@ impl MutationRoot {
         let l10n = ctx.l10n();
         let error_message = l10n.text(KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH);
 
-        let file_node = commands::get_trashed_file_node_by_user_and_id(user, id)
+        let file_node = commands::get_trashed_file_node_by_id(id)
             .await
+            .and_then(|f| f.with_user(user))
             .or_mutation_error(&error_message)?;
 
         commands::restore_file_node_from_trash(&file_node)

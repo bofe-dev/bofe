@@ -3,11 +3,11 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::config::FILE_CONFIG;
-use crate::constants::CACHE_PREFIX_GET_FILE_NODE_BY_ID;
+use crate::constants::{CACHE_PREFIX_FILE_NODE_IS_TRASHED, CACHE_PREFIX_GET_FILE_NODE_BY_ID};
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{AsyncRedisCacheExt, redis_cache_store};
+use super::{AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, redis_cache_store};
 
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -38,9 +38,10 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
 }
 
 pub(crate) async fn delete_file_node_cache(file_node: &FileNode<'_>) {
-    GET_FILE_NODE_BY_ID
-        .cache_delete(CACHE_PREFIX_GET_FILE_NODE_BY_ID, &file_node.id)
-        .await;
+    tokio::join!(
+        FILE_NODE_IS_TRASHED.cache_delete(CACHE_PREFIX_FILE_NODE_IS_TRASHED, &file_node.id),
+        GET_FILE_NODE_BY_ID.cache_delete(CACHE_PREFIX_GET_FILE_NODE_BY_ID, &file_node.id)
+    );
 }
 
 pub(crate) async fn file_node_name_exists(user: &User<'_>, parent: Option<&FileNode<'_>>, name: &str) -> bool {
@@ -163,7 +164,7 @@ pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
 }
 
 pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url>> {
-    Ok(if file_node.is_file() {
+    Ok(if file_node.is_file() && !file_node.is_trashed().await? {
         let file_url = FILE_CONFIG.base_url.join(&file_node.id.to_string())?;
 
         Some(file_url)
@@ -174,9 +175,16 @@ pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url
 
 pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
     Ok(if file_node.is_file() {
-        let file_url = FILE_CONFIG
-            .base_url
-            .join(&format!("{}/thumbnail?width={width}&height={height}", file_node.id,))?;
+        let thumbnail_segment = if file_node.is_trashed().await? {
+            "trashed"
+        } else {
+            "thumbnail"
+        };
+
+        let file_url = FILE_CONFIG.base_url.join(&format!(
+            "{}/{thumbnail_segment}?width={width}&height={height}",
+            file_node.id
+        ))?;
 
         Some(file_url)
     } else {

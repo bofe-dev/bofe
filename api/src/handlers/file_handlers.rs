@@ -140,3 +140,68 @@ pub async fn get_file_thumbnail(
 
     Ok((res_headers, file_body))
 }
+
+#[allow(clippy::result_large_err)]
+pub async fn get_trashed_file_thumbnail(
+    resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
+    file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
+    Path(id): Path<Uuid>,
+    Query(params): Query<ThumbnailQuery>,
+) -> Result<impl IntoResponse> {
+    let user_opt = extract_user_from_request(
+        resources_opt,
+        file_resources_opt,
+        params.app_token,
+        params.file_app_token,
+    )
+    .await?;
+
+    let file_node = commands::get_trashed_file_by_id(id)
+        .await
+        .and_then(|f| f.with_visibility_to(user_opt.as_ref()))
+        .or_not_found()?;
+
+    let blob = file_node
+        .blob()
+        .await
+        .or_internal_server_error()?
+        .or_internal_server_error()?;
+    let file_type = blob.thumbnail_file_type();
+
+    if !file_type.support_thumbnails() {
+        return Err(RESPONSE_ERROR_BAD_REQUEST.clone().into());
+    }
+
+    let (width, height) = if let Some(width) = params.width
+        && let Some(height) = params.height
+    {
+        (width, height)
+    } else {
+        (256, 256)
+    };
+
+    let blob_thumbnail_file = blob
+        .open_thumbnail_file(width, height)
+        .await
+        .or_internal_server_error()?;
+    let file_size = blob_thumbnail_file.metadata().await.or_internal_server_error()?.len();
+    let reader_stream = ReaderStream::new(blob_thumbnail_file);
+    let file_body = Body::from_stream(reader_stream);
+
+    let res_headers = [
+        (CONTENT_TYPE, file_type.to_string()),
+        (CONTENT_LENGTH, file_size.to_string()),
+        (
+            CONTENT_DISPOSITION,
+            format!(
+                "inline; filename=\"{}_{}x{}.{}\"",
+                file_node.name_without_extension(),
+                width,
+                height,
+                file_type.extension()
+            ),
+        ),
+    ];
+
+    Ok((res_headers, file_body))
+}

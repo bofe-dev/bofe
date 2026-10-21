@@ -42,6 +42,7 @@ pub const CACHE_PREFIX_EXTRACT_APPLICATION_ID_FROM_TOKEN: &str = "extract_applic
 pub const CACHE_PREFIX_EXTRACT_FILE_APPLICATION_ID_FROM_TOKEN: &str = "extract_file_application_id_from_token";
 pub const CACHE_PREFIX_EXTRACT_FILE_APPLICATION_ID_FROM_ENCRYPTED_TOKEN: &str =
     "extract_file_application_id_from_encrypted_token";
+pub const CACHE_PREFIX_FILE_NODE_IS_TRASHED: &str = "file_node_is_trashed";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
 pub const CACHE_PREFIX_GET_FILE_APPLICATION_BY_ID: &str = "get_file_application_by_id";
 pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
