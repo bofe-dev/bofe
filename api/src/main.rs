@@ -64,6 +64,7 @@ async fn main() {
         .route("/ws", get(get_graphql_ws))
         .route("/files/{id}", get(get_file))
         .route("/files/{id}/thumbnail", get(get_file_thumbnail))
+        .route("/files/{id}/trashed", get(get_trashed_file_thumbnail))
         .with_state(graphql_schema)
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer)

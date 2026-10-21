@@ -30,7 +30,7 @@ pub use confirmation_commands::*;
 pub use file_application_commands::*;
 pub use file_node_commands::*;
 pub(crate) use file_node_insert_commands::*;
-pub(crate) use file_node_trash_commands::*;
+pub use file_node_trash_commands::*;
 pub(crate) use file_node_update_commands::*;
 pub use file_session_commands::*;
 pub use session_commands::*;

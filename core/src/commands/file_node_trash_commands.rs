@@ -1,9 +1,11 @@
+use cached::{AsyncRedisCache, concurrent_cached};
 use uuid::Uuid;
 
+use crate::constants::CACHE_PREFIX_FILE_NODE_IS_TRASHED;
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{delete_file_node, delete_file_node_cache, suggest_file_node_name};
+use super::{delete_file_node, delete_file_node_cache, redis_cache_store, suggest_file_node_name};
 
 pub async fn empty_trash(user: &User<'_>) -> sqlx::Result<bool> {
     let trashed_file_nodes = get_trashed_file_nodes(user).await?;
@@ -12,9 +14,16 @@ pub async fn empty_trash(user: &User<'_>) -> sqlx::Result<bool> {
 
     Ok(true)
 }
-pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> bool {
+
+#[concurrent_cached(
+    map_error = r##"|_| sqlx::Error::RowNotFound"##,
+    convert = r#"{ file_node.id }"#,
+    ty = "AsyncRedisCache<Uuid, bool>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_FILE_NODE_IS_TRASHED).await }"##
+)]
+pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     if file_node.trashed_at.is_some() {
-        return true;
+        return Ok(true);
     }
 
     if let Some(parent_id) = file_node.parent_id {
@@ -31,10 +40,10 @@ pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> bool {
         )
         .fetch_one(db_pool)
         .await
-        .is_ok();
+        .map(|record| record.id.is_some());
     }
 
-    false
+    Ok(false)
 }
 
 pub(crate) async fn get_trashed_file_nodes<'a>(user: &User<'_>) -> sqlx::Result<Vec<FileNode<'a>>> {
@@ -61,7 +70,8 @@ pub(crate) async fn get_trashed_file_nodes<'a>(user: &User<'_>) -> sqlx::Result<
     .fetch_all(db_pool)
     .await
 }
-pub(crate) async fn get_trashed_file_node_by_user_and_id<'a>(user: &User<'_>, id: Uuid) -> sqlx::Result<FileNode<'a>> {
+
+pub(crate) async fn get_trashed_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     let db_pool = crate::db_pool().await;
 
     let file_node = sqlx::query_as!(
@@ -78,9 +88,8 @@ pub(crate) async fn get_trashed_file_node_by_user_and_id<'a>(user: &User<'_>, id
             created_at,
             updated_at
         FROM file_nodes
-        WHERE trashed_at IS NOT NULL AND id = $1 AND user_id = $2 LIMIT 1"#,
-        id,      // $1
-        user.id, // $2
+        WHERE trashed_at IS NOT NULL AND id = $1 LIMIT 1"#,
+        id, // $1
     )
     .fetch_one(db_pool)
     .await?;
@@ -88,8 +97,18 @@ pub(crate) async fn get_trashed_file_node_by_user_and_id<'a>(user: &User<'_>, id
     Ok(file_node)
 }
 
+pub async fn get_trashed_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
+    let file_node = get_trashed_file_node_by_id(id).await?;
+
+    if file_node.is_folder {
+        return Err(sqlx::Error::RowNotFound);
+    }
+
+    Ok(file_node)
+}
+
 pub async fn move_file_node_to_trash<'a>(file_node: &FileNode<'_>) -> sqlx::Result<FileNode<'a>> {
-    if file_node.is_trashed().await {
+    if file_node.is_trashed().await? {
         return Err(sqlx::Error::RowNotFound);
     }
 
@@ -120,7 +139,7 @@ pub async fn move_file_node_to_trash<'a>(file_node: &FileNode<'_>) -> sqlx::Resu
 }
 
 pub async fn restore_file_node_from_trash<'a>(file_node: &FileNode<'_>) -> sqlx::Result<FileNode<'a>> {
-    if !file_node.is_trashed().await {
+    if !file_node.is_trashed().await? {
         return Err(sqlx::Error::RowNotFound);
     }
 

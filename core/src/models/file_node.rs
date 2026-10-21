@@ -65,7 +65,7 @@ impl FileNode<'_> {
         !self.is_folder
     }
 
-    pub async fn is_trashed(&self) -> bool {
+    pub async fn is_trashed(&self) -> sqlx::Result<bool> {
         commands::file_node_is_trashed(self).await
     }
 
