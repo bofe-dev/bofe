@@ -141,7 +141,6 @@ pub async fn get_file_thumbnail(
     Ok((res_headers, file_body))
 }
 
-
 #[allow(clippy::result_large_err)]
 pub async fn get_trashed_file_thumbnail(
     resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
