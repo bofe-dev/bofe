@@ -25,7 +25,7 @@ pub async fn update_file_node<'a>(
     let user = file_node.user().await.or_validation_errors()?;
     let parent = file_node.parent().await.or_validation_errors()?;
 
-    if file_node_name_exists(&user, parent.as_ref(), name).await {
+    if file_node_name_exists(&user, Some(file_node), parent.as_ref(), name).await {
         return Err(ValidationErrors::with("name", ERROR_ALREADY_EXISTS.clone()));
     }
 
@@ -72,7 +72,9 @@ pub async fn update_file_node_name<'a>(file_node: &FileNode<'_>, name: &str) -> 
     let user = file_node.user().await?;
     let parent = file_node.parent().await?;
 
-    if !name.validate_regex(REGEX_FILE_NAME.clone()) || file_node_name_exists(&user, parent.as_ref(), name).await {
+    if !name.validate_regex(REGEX_FILE_NAME.clone())
+        || file_node_name_exists(&user, Some(file_node), parent.as_ref(), name).await
+    {
         return Err(sqlx::Error::InvalidArgument("name".to_owned()));
     }
 
