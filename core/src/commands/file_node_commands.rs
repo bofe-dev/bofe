@@ -44,19 +44,27 @@ pub(crate) async fn delete_file_node_cache(file_node: &FileNode<'_>) {
     );
 }
 
-pub(crate) async fn file_node_name_exists(user: &User<'_>, parent: Option<&FileNode<'_>>, name: &str) -> bool {
+pub(crate) async fn file_node_name_exists(
+    user: &User<'_>,
+    file_node: Option<&FileNode<'_>>,
+    parent: Option<&FileNode<'_>>,
+    name: &str,
+) -> bool {
     let db_pool = crate::db_pool().await;
+    let file_node_id = file_node.map(|f| f.id);
     let parent_id = parent.map(|p| p.id);
 
     sqlx::query!(
         "SELECT id FROM file_nodes
         WHERE
             trashed_at IS NULL
-            AND user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL)) AND LOWER(name) = $3
+            AND user_id = $1 AND id != $2
+            AND (parent_id = $3 OR (parent_id IS NULL AND $3 IS NULL)) AND LOWER(name) = $4
         LIMIT 1",
         user.id,             // $1
-        parent_id,           // $2
-        name.to_lowercase()  // $3
+        file_node_id,        // $2
+        parent_id,           // $3
+        name.to_lowercase()  // $4
     )
     .fetch_one(db_pool)
     .await
@@ -234,7 +242,7 @@ pub(crate) async fn suggest_file_node_name(user: &User<'_>, parent: Option<&File
         })
         .unwrap_or_else(|| (value, String::new()));
 
-    while file_node_name_exists(user, parent, &name).await {
+    while file_node_name_exists(user, None, parent, &name).await {
         name = format!("{name_without_extension} ({name_index}){extension}");
         name_index += 1;
     }
