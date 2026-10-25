@@ -2,13 +2,14 @@ use std::net::IpAddr;
 
 use bytes::Bytes;
 use chrono::{DateTime, NaiveDate, Utc};
-use fake::Fake;
 use fake::faker::chrono::en::DateTimeBefore;
 use fake::faker::internet::en::{FreeEmail, IP, Password, Username};
 use fake::faker::name::en::Name;
 use fake::uuid::UUIDv4;
+use fake::{Dummy, Fake, Faker};
 use rand::seq::IteratorRandom;
 use strum::IntoEnumIterator;
+use url::Url;
 use uuid::Uuid;
 
 use crate::commands;
@@ -68,6 +69,10 @@ pub fn fake_username() -> String {
     username
 }
 
+pub fn fake_url() -> Url {
+    Url::dummy_with_rng(&Faker, &mut rand::rng())
+}
+
 pub fn fake_uuid() -> Uuid {
     UUIDv4.fake_with_rng(&mut rand::rng())
 }
@@ -104,18 +109,21 @@ pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) ->
 
 pub async fn insert_test_file_application<'a>() -> FileApplication<'a> {
     let name = fake_name();
+    let url = fake_url();
 
     commands::insert_file_application(FileApplicationParams {
         name,
+        url,
         accepted_files: vec![FileApplicationAcceptedFileParams {
             extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
             file_type: BlobFileType::ImageJpeg,
         }],
-        can_write: false,
+        can_create: false,
+        can_update: false,
         deprecate: false,
     })
     .await
-    .expect("Could not insert application")
+    .expect("Could not insert file application")
 }
 
 pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {

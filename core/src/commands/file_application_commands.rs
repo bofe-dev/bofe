@@ -8,7 +8,7 @@ use uuid::Uuid;
 use validator::{Validate, ValidationErrors};
 
 use crate::constants::*;
-use crate::models::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles};
+use crate::models::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles, FileNode};
 use crate::params::FileApplicationParams;
 
 use super::{AsyncRedisCacheExt, OrSQLxError, OrValidationErrors, ValidatorResult, redis_cache_store};
@@ -96,7 +96,17 @@ async fn delete_file_application_cache(file_application: &FileApplication<'_>) {
         .await;
 }
 
-pub async fn get_all_file_applications<'a>() -> sqlx::Result<Vec<FileApplication<'a>>> {
+pub async fn get_file_applications<'a>(
+    file_node: Option<&FileNode<'_>>,
+    can_create: Option<bool>,
+    can_update: Option<bool>,
+) -> sqlx::Result<Vec<FileApplication<'a>>> {
+    let (extension, file_type) = if let Some(file_node) = file_node {
+        tokio::try_join!(file_node.extension(), file_node.file_type())?
+    } else {
+        (None, None)
+    };
+
     let db_pool = crate::db_pool().await;
 
     sqlx::query_as!(
@@ -104,14 +114,25 @@ pub async fn get_all_file_applications<'a>() -> sqlx::Result<Vec<FileApplication
         r#"SELECT
             id,
             name,
+            url,
             accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
-            can_write,
+            can_create,
+            can_update,
             jwe_secret,
             jwt_secret,
             deprecated_at,
             created_at,
             updated_at
-    FROM file_applications"#
+    FROM file_applications
+    WHERE
+        (
+            $1::text IS NULL OR $2::blob_file_type IS NULL
+            OR accepted_files @@ '$[*] ? (@.extensions[*] ? (@ == $1).file_type == $2)'
+        ) AND ($3::bool IS NULL OR can_create = $3) AND ($4::bool IS NULL OR can_update = $4)"#,
+        extension,      // $1
+        file_type as _, // $2
+        can_create,     // $3
+        can_update,     // $4
     )
     .fetch_all(db_pool)
     .await
@@ -130,8 +151,10 @@ pub async fn get_file_application_by_id<'a>(id: Uuid) -> sqlx::Result<FileApplic
         r#"SELECT
             id,
             name,
+            url,
             accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
-            can_write,
+            can_create,
+            can_update,
             jwe_secret,
             jwt_secret,
             deprecated_at,
@@ -203,23 +226,27 @@ pub async fn insert_file_application<'a>(params: FileApplicationParams) -> Valid
 
     sqlx::query_as!(
         FileApplication,
-        r#"INSERT INTO file_applications (name, accepted_files, can_write, jwe_secret, jwt_secret)
-        VALUES ($1, $2, $3, $4, $5)
+        r#"INSERT INTO file_applications (name, url, accepted_files, can_create, can_update, jwe_secret, jwt_secret)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING
             id,
             name,
+            url,
             accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
-            can_write,
+            can_create,
+            can_update,
             jwe_secret,
             jwt_secret,
             deprecated_at,
             created_at,
             updated_at"#,
-        name,                // $1
-        accepted_files as _, // $2
-        params.can_write,    // $3
-        jwe_secret,          // $4
-        jwt_secret,          // $5
+        name,                   // $1
+        params.url.to_string(), // $2
+        accepted_files as _,    // $3
+        params.can_create,      // $4
+        params.can_update,      // $5
+        jwe_secret,             // $6
+        jwt_secret,             // $7
     )
     .fetch_one(db_pool)
     .await
@@ -243,7 +270,8 @@ pub async fn update_file_application<'a>(
 
     if file_application.name == name
         && file_application.accepted_files == accepted_files
-        && file_application.can_write == params.can_write
+        && file_application.can_create == params.can_create
+        && file_application.can_update == params.can_update
         && file_application.is_deprecated() == params.deprecate
     {
         return Err(ValidationErrors::new());
@@ -259,22 +287,28 @@ pub async fn update_file_application<'a>(
 
     let updated_file_application = sqlx::query_as!(
         FileApplication,
-        r#"UPDATE file_applications SET name = $2, accepted_files = $3, can_write = $4, deprecated_at = $5 WHERE id = $1
+        r#"UPDATE file_applications
+        SET name = $2, url = $3, accepted_files = $4, can_create = $5, can_update = $6, deprecated_at = $7
+        WHERE id = $1
         RETURNING
             id,
             name,
+            url,
             accepted_files AS "accepted_files!: FileApplicationAcceptedFiles",
-            can_write,
+            can_create,
+            can_update,
             jwe_secret,
             jwt_secret,
             deprecated_at,
             created_at,
             updated_at"#,
-        file_application.id, // $1
-        name,                // $2
-        accepted_files as _, // $3
-        params.can_write,    // $4
-        deprecated_at,       // $5
+        file_application.id,    // $1
+        name,                   // $2
+        params.url.to_string(), // $3
+        accepted_files as _,    // $4
+        params.can_create,      // $5
+        params.can_update,      // $6
+        deprecated_at,          // $7
     )
     .fetch_one(db_pool)
     .await
@@ -289,7 +323,7 @@ pub async fn update_file_application<'a>(
 mod tests {
     use crate::enums::BlobFileType;
     use crate::params::FileApplicationAcceptedFileParams;
-    use crate::test_utils::{fake_name, fake_uuid, insert_test_file_application};
+    use crate::test_utils::{fake_name, fake_url, fake_uuid, insert_test_file_application};
 
     use super::*;
 
@@ -303,10 +337,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_all_file_applications_returns_ok() {
+    async fn get_file_applications_returns_ok() {
         insert_test_file_application().await;
 
-        let result = get_all_file_applications().await;
+        let result = get_file_applications(None, None, None).await;
 
         assert!(result.is_ok());
 
@@ -393,14 +427,17 @@ mod tests {
     #[tokio::test]
     async fn insert_file_application_with_valid_params_returns_ok() {
         let name = fake_name();
+        let url = fake_url();
 
         let result = insert_file_application(FileApplicationParams {
             name: name.clone(),
+            url: url,
             accepted_files: vec![FileApplicationAcceptedFileParams {
                 extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
                 file_type: BlobFileType::ImageJpeg,
             }],
-            can_write: false,
+            can_create: false,
+            can_update: false,
             deprecate: false,
         })
         .await;
@@ -416,11 +453,13 @@ mod tests {
     async fn insert_file_application_with_empty_name_returns_err() {
         let result = insert_file_application(FileApplicationParams {
             name: String::new(),
+            url: fake_url(),
             accepted_files: vec![FileApplicationAcceptedFileParams {
                 extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
                 file_type: BlobFileType::ImageJpeg,
             }],
-            can_write: false,
+            can_create: false,
+            can_update: false,
             deprecate: false,
         })
         .await;
@@ -433,16 +472,19 @@ mod tests {
         let file_application = insert_test_file_application().await;
 
         let name = fake_name();
+        let url = fake_url();
 
         let result = update_file_application(
             &file_application,
             FileApplicationParams {
                 name: name.clone(),
+                url,
                 accepted_files: vec![FileApplicationAcceptedFileParams {
                     extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
                     file_type: BlobFileType::ImageJpeg,
                 }],
-                can_write: false,
+                can_create: false,
+                can_update: false,
                 deprecate: false,
             },
         )
@@ -465,11 +507,13 @@ mod tests {
             &file_application,
             FileApplicationParams {
                 name: file_application_2.name.to_string(),
+                url: fake_url(),
                 accepted_files: vec![FileApplicationAcceptedFileParams {
                     extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
                     file_type: BlobFileType::ImageJpeg,
                 }],
-                can_write: false,
+                can_create: false,
+                can_update: false,
                 deprecate: false,
             },
         )

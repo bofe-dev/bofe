@@ -1,7 +1,7 @@
 use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
-use crate::graphql::objects::FileNodeObject;
+use crate::graphql::objects::{FileApplicationObject, FileNodeObject};
 use crate::{Info, commands};
 
 use super::context::ContextExt;
@@ -17,6 +17,19 @@ impl QueryRoot {
 
     async fn info(&self) -> InfoObject {
         InfoObject(Info::default())
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn file_applications(
+        &self,
+        can_create: Option<bool>,
+        can_update: Option<bool>,
+    ) -> Result<Vec<FileApplicationObject<'_>>> {
+        Ok(commands::get_file_applications(None, can_create, can_update)
+            .await?
+            .into_iter()
+            .map(FileApplicationObject)
+            .collect())
     }
 
     #[graphql(guard = "UserGuard")]

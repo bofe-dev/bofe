@@ -1,10 +1,13 @@
-use bofe_core::models::{Application, FileApplication};
-use clap::{Parser, Subcommand};
+mod subcommands;
 
 use bofe_core::commands;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-use bofe_core::params::{ApplicationParams, FileApplicationAcceptedFileParams, FileApplicationParams};
+use bofe_core::models::Application;
+use bofe_core::params::ApplicationParams;
+use clap::{Parser, Subcommand};
 use uuid::Uuid;
+
+use crate::subcommands::{FileApplicationSubcommands, handle_file_application_subcommand};
 
 #[derive(Parser)]
 #[command(version)]
@@ -22,7 +25,7 @@ enum CliCommand {
     },
     FileApplications {
         #[command(subcommand)]
-        command: FileApplicationsCommand,
+        command: FileApplicationSubcommands,
     },
     GraphqlSchema,
     Users {
@@ -54,36 +57,6 @@ enum ApplicationsCommand {
 }
 
 #[derive(Subcommand)]
-enum FileApplicationsCommand {
-    Create {
-        #[arg(short, long)]
-        name: String,
-        #[arg(short, long, value_delimiter = ',')]
-        accepted_files: Vec<String>,
-        #[arg(short, long, default_value = "false")]
-        can_write: bool,
-    },
-
-    Update {
-        #[arg(short, long)]
-        id: Uuid,
-        #[arg(short, long)]
-        name: Option<String>,
-        #[arg(short, long, value_delimiter = ',')]
-        accepted_files: Option<Vec<String>>,
-        #[arg(short, long)]
-        can_write: Option<bool>,
-        #[arg(short, long)]
-        deprecate: Option<bool>,
-    },
-    List,
-    Delete {
-        #[arg(short, long)]
-        id: Uuid,
-    },
-}
-
-#[derive(Subcommand)]
 enum UsersCommand {
     Get {
         #[arg(short, long)]
@@ -104,26 +77,6 @@ fn print_application(application: &Application<'_>) {
         application.id,
         application.jwe_secret_base64(),
         application.jwt_secret_base64(),
-    );
-}
-
-fn print_file_application(file_application: &FileApplication<'_>) {
-    println!(
-        "ID: {}\nName: {}\nFile types: {}\nCan write: {}\nDeprecated: {}
-Environment variables:\nFILE_APP_ID={}\nFILE_APP_JWE_SECRET={}\nFILE_APP_JWT_SECRET={}\n",
-        file_application.id,
-        file_application.name,
-        file_application
-            .accepted_files
-            .iter()
-            .map(|accepted_file| serde_json::to_string(accepted_file).expect("Could not serialize accepted file"))
-            .collect::<Vec<_>>()
-            .join(", "),
-        file_application.can_write,
-        file_application.is_deprecated(),
-        file_application.id,
-        file_application.jwe_secret_base64(),
-        file_application.jwt_secret_base64(),
     );
 }
 
@@ -194,116 +147,8 @@ async fn main() {
 
             println!("Application deleted successfully.");
         }
-        CliCommand::FileApplications {
-            command:
-                FileApplicationsCommand::Create {
-                    name,
-                    accepted_files,
-                    can_write,
-                },
-        } => {
-            let accepted_files = accepted_files
-                .iter()
-                .map(|accepted_file| serde_json::from_str(accepted_file).expect("Could not deserialize accepted file"))
-                .collect::<Vec<_>>();
-
-            let file_application = commands::insert_file_application(FileApplicationParams {
-                name: name.clone(),
-                accepted_files,
-                can_write: *can_write,
-                deprecate: false,
-            })
-            .await
-            .expect("Could not create file application");
-
-            println!("File application created successfully.\n");
-            print_file_application(&file_application);
-        }
-        CliCommand::FileApplications {
-            command:
-                FileApplicationsCommand::Update {
-                    id,
-                    name,
-                    accepted_files,
-                    can_write,
-                    deprecate,
-                },
-        } => {
-            let file_application = commands::get_file_application_by_id(*id)
-                .await
-                .expect("Could not get file application");
-
-            let name = name.clone().unwrap_or_else(|| file_application.name.to_string());
-
-            let accepted_files = accepted_files.as_ref().map_or_else(
-                || {
-                    file_application
-                        .accepted_files
-                        .iter()
-                        .map(|accepted_file| FileApplicationAcceptedFileParams {
-                            file_type: accepted_file.file_type,
-                            extensions: accepted_file.extensions.to_vec(),
-                        })
-                        .collect::<Vec<_>>()
-                },
-                |af| {
-                    af.iter()
-                        .map(|accepted_file| {
-                            serde_json::from_str(accepted_file).expect("Could not deserialize accepted file")
-                        })
-                        .collect::<Vec<_>>()
-                },
-            );
-
-            let can_write = can_write.unwrap_or_else(|| file_application.can_write);
-            let deprecate = deprecate.unwrap_or_else(|| file_application.is_deprecated());
-
-            let updated_file_application = commands::update_file_application(
-                &file_application,
-                FileApplicationParams {
-                    name,
-                    accepted_files,
-                    can_write,
-                    deprecate,
-                },
-            )
-            .await
-            .expect("Could not update file application");
-
-            println!("File application updated successfully.\n");
-            print_file_application(&updated_file_application);
-        }
-        CliCommand::FileApplications {
-            command: FileApplicationsCommand::List,
-        } => {
-            let file_applications = commands::get_all_file_applications()
-                .await
-                .expect("Could not get file applications");
-
-            let file_applications_len = file_applications.len();
-
-            println!(
-                "{} file application{} found.\n",
-                file_applications_len,
-                if file_applications_len != 1 { "s" } else { "" }
-            );
-
-            for file_application in file_applications {
-                print_file_application(&file_application);
-            }
-        }
-        CliCommand::FileApplications {
-            command: FileApplicationsCommand::Delete { id },
-        } => {
-            let file_application = commands::get_file_application_by_id(*id)
-                .await
-                .expect("Could not get file application");
-
-            commands::delete_file_application(&file_application)
-                .await
-                .expect("Could not delete file application");
-
-            println!("File application deleted successfully.");
+        CliCommand::FileApplications { command: subcommand } => {
+            handle_file_application_subcommand(subcommand).await;
         }
         CliCommand::GraphqlSchema => {
             let graphql_schema = GraphqlSchema::builder().finish();

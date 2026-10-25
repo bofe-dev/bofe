@@ -1690,6 +1690,7 @@ dependencies = [
  "deunicode",
  "either",
  "rand 0.10.3",
+ "url",
  "uuid",
 ]
 
