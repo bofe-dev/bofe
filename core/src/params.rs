@@ -1,6 +1,6 @@
 use chrono::{NaiveDate, Utc};
-use serde::Deserialize;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use url::Url;
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
@@ -30,16 +30,18 @@ pub struct ConfirmationParams {
     pub code: String,
 }
 
-#[derive(Validate)]
+#[derive(Deserialize, Validate)]
 pub struct FileApplicationParams {
     #[validate(
         custom(function = "validate_presence"),
         length(max = 255, message = "Must have at most 255 characters")
     )]
     pub name: String,
+    pub url: Url,
     #[validate(length(min = 1, message = "Must have at least 1 item"))]
     pub accepted_files: Vec<FileApplicationAcceptedFileParams>,
-    pub can_write: bool,
+    pub can_create: bool,
+    pub can_update: bool,
     pub deprecate: bool,
 }
 

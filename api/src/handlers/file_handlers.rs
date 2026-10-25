@@ -130,7 +130,7 @@ pub async fn get_file_thumbnail(
             CONTENT_DISPOSITION,
             format!(
                 "inline; filename=\"{}_{}x{}.{}\"",
-                file_node.name_without_extension(),
+                file_node.name_without_extension().await.or_internal_server_error()?,
                 width,
                 height,
                 file_type.extension()
@@ -195,7 +195,7 @@ pub async fn get_trashed_file_thumbnail(
             CONTENT_DISPOSITION,
             format!(
                 "inline; filename=\"{}_{}x{}.{}\"",
-                file_node.name_without_extension(),
+                file_node.name_without_extension().await.or_internal_server_error()?,
                 width,
                 height,
                 file_type.extension()

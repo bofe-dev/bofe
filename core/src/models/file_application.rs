@@ -7,6 +7,7 @@ use jwt_simple::prelude::{A256KWKey, Claims, Duration, HS256Key, JWTClaims, MACL
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
+use url::Url;
 use uuid::Uuid;
 
 use crate::config::FILE_CONFIG;
@@ -34,8 +35,10 @@ impl From<&FileApplicationAcceptedFileParams> for FileApplicationAcceptedFile<'_
 pub struct FileApplication<'a> {
     pub id: Uuid,
     pub name: Cow<'a, str>,
+    pub url: Cow<'a, str>,
     pub accepted_files: FileApplicationAcceptedFiles<'a>,
-    pub can_write: bool,
+    pub can_create: bool,
+    pub can_update: bool,
     #[serde(skip_serializing)]
     pub(crate) jwe_secret: Cow<'a, [u8]>,
     #[serde(skip_serializing)]
@@ -46,6 +49,10 @@ pub struct FileApplication<'a> {
 }
 
 impl FileApplication<'_> {
+    pub fn url(&self) -> Url {
+        Url::parse(&self.url).expect("Invalid URL")
+    }
+
     pub fn is_deprecated(&self) -> bool {
         self.deprecated_at.is_some()
     }

@@ -49,8 +49,19 @@ impl FileNode<'_> {
         Ok(self.blob().await?.map(|blob| blob.file_type))
     }
 
-    pub fn name_without_extension(&self) -> &str {
-        self.name.split('.').collect::<Vec<&str>>()[0]
+    async fn splitted_name(&self) -> sqlx::Result<(&str, Option<String>)> {
+        Ok(match self.name.split_once('.') {
+            Some((_, "")) | None => (&self.name, self.file_type().await?.map(|t| t.extension().to_owned())),
+            Some((name, extension)) => (name, Some(extension.to_owned())),
+        })
+    }
+
+    pub async fn name_without_extension(&self) -> sqlx::Result<&str> {
+        Ok(self.splitted_name().await?.0)
+    }
+
+    pub async fn extension(&self) -> sqlx::Result<Option<String>> {
+        Ok(self.splitted_name().await?.1)
     }
 
     pub async fn url(&self) -> anyhow::Result<Option<Url>> {
