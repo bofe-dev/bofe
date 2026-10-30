@@ -35,17 +35,46 @@
     /></a>
 </p>
 
-With **Bofe** you can upload and manage your files.
+**Bofe** is a free and open-source cloud storage platform backend built with Rust. It provides a secure, self-hostable foundation for file storage and management with a modern GraphQL API.
 
 > [!NOTE]
-> This repository contains the backend of the project.
+> This repository contains **only the backend** of the project.
 >
 > - To see the frontend (mobile/web) application, go to [github.com/bofe-dev/bofe-app](https://github.com/bofe-dev/bofe-app).
 
 ## Features
 
-- [ ] Upload files
-- [ ] Create folders
+- [x] Upload files with progress tracking
+- [x] Create, rename, and delete folders
+- [x] Organize files in hierarchical folder structure
+- [ ] File metadata management
+- [x] Thumbnail generation for images and videos
+- [x] PDF preview support
+- [x] User registration and authentication
+- [x] Session management with JWT tokens
+- [x] File session tokens for temporary access
+- [x] Email confirmation system
+- [x] Password recovery
+- [x] Async GraphQL API with fine-grained access control
+- [x] REST-like file upload endpoints
+- [ ] WebSocket support for real-time updates
+- [ ] File application management for third-party integrations
+- [x] Background job processing queue
+- [x] Local filesystem storage with blob management
+- [x] File chunking for large uploads
+- [x] Automatic thumbnail generation
+- [x] Media processing (images, videos, PDFs)
+- [x] Redis-based caching
+
+## Running
+
+```bash
+# Start the API server
+cargo run --package bofe-api
+
+# Start background workers
+cargo run --package bofe-workers
+```
 
 ## Build Requirements
 

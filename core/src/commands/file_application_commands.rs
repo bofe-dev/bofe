@@ -431,7 +431,7 @@ mod tests {
 
         let result = insert_file_application(FileApplicationParams {
             name: name.clone(),
-            url: url,
+            url,
             accepted_files: vec![FileApplicationAcceptedFileParams {
                 extensions: vec!["jpg".to_owned(), "jpeg".to_owned()],
                 file_type: BlobFileType::ImageJpeg,

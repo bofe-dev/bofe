@@ -29,7 +29,7 @@ pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> sqlx::Result<bool
     if let Some(parent_id) = file_node.parent_id {
         let db_pool = crate::db_pool().await;
 
-        return sqlx::query!(
+        return Ok(sqlx::query!(
             "WITH RECURSIVE parents AS (
                 SELECT id, parent_id, trashed_at FROM file_nodes WHERE id = $1
                 UNION ALL
@@ -40,7 +40,8 @@ pub async fn file_node_is_trashed(file_node: &FileNode<'_>) -> sqlx::Result<bool
         )
         .fetch_one(db_pool)
         .await
-        .map(|record| record.id.is_some());
+        .map(|record| record.id.is_some())
+        .unwrap_or_default());
     }
 
     Ok(false)
