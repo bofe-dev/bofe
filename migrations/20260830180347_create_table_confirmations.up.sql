@@ -1,4 +1,4 @@
-CREATE TYPE confirmation_action AS ENUM ('email', 'login', 'password_reset');
+CREATE TYPE confirmation_action AS ENUM ('reset_password', 'verify_email', 'verify_login');
 
 CREATE TABLE confirmations (
     id uuid NOT NULL DEFAULT gen_random_uuid(),

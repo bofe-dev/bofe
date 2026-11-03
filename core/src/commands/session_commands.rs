@@ -42,7 +42,7 @@ async fn delete_session_cache(session: &Session<'_>) {
 }
 
 fn generate_session_token(user_id: Uuid) -> String {
-    format!("{user_id}{}", random_string(SESSION_CONFIG.token_length()))
+    format!("{user_id}:{}", random_string(SESSION_CONFIG.token_length()))
 }
 
 #[concurrent_cached(

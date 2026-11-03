@@ -44,7 +44,7 @@ pub async fn disable_user<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -78,7 +78,7 @@ pub async fn get_user_by_id<'a>(id: Uuid) -> sqlx::Result<User<'a>> {
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -115,7 +115,7 @@ pub async fn get_user_by_username<'a>(username: &str) -> sqlx::Result<User<'a>> 
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -151,7 +151,7 @@ pub(crate) async fn get_user_by_username_or_email<'a>(username_or_email: &str) -
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -162,7 +162,7 @@ pub(crate) async fn get_user_by_username_or_email<'a>(username_or_email: &str) -
             created_at,
             updated_at
         FROM users
-        WHERE disabled_at IS NULL AND (LOWER(username) = $1 OR (email_confirmed_at IS NOT NULL AND LOWER(email) = $1))
+        WHERE disabled_at IS NULL AND (LOWER(username) = $1 OR (email_verified_at IS NOT NULL AND LOWER(email) = $1))
         LIMIT 1"#,
         username_or_email.to_lowercase()
     )
@@ -237,7 +237,7 @@ pub(crate) async fn insert_user<'a>(params: UserParams) -> ValidatorResult<User<
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -277,7 +277,7 @@ pub(crate) async fn user_username_exists(username: &str) -> bool {
 mod tests {
     use rand::seq::IndexedRandom;
 
-    use crate::{commands::set_user_email_confirmed, test_utils::*};
+    use crate::{commands::set_user_email_verified, test_utils::*};
 
     use super::*;
 
@@ -344,7 +344,7 @@ mod tests {
     async fn get_user_by_username_or_email_with_valid_email_returns_ok() {
         let user = insert_test_user(None).await;
 
-        let _ = set_user_email_confirmed(&user).await;
+        let _ = set_user_email_verified(&user).await;
 
         let result = get_user_by_username_or_email(&user.email).await;
 
@@ -357,7 +357,7 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn get_user_by_username_or_email_with_unconfirmed_email_returns_ok() {
+    async fn get_user_by_username_or_email_with_unverified_email_returns_ok() {
         let user = insert_test_user(None).await;
 
         let result = get_user_by_username_or_email(&user.email).await;

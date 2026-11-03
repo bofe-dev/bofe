@@ -25,6 +25,10 @@ impl UserObject<'_> {
         &self.0.email
     }
 
+    async fn email_is_verified(&self) -> bool {
+        self.0.email_is_verified()
+    }
+
     async fn initials(&self) -> String {
         self.0.initials()
     }

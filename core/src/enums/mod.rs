@@ -14,9 +14,9 @@ use crate::locales::L10n;
 #[sqlx(type_name = "confirmation_action", rename_all = "snake_case")]
 #[strum(serialize_all = "snake_case")]
 pub enum ConfirmationAction {
-    Email,
-    Login,
-    PasswordReset,
+    ResetPassword,
+    VerifyEmail,
+    VerifyLogin,
 }
 
 #[cfg_attr(test, derive(strum::EnumIter, Debug))]

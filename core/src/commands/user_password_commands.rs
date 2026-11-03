@@ -10,7 +10,7 @@ use super::*;
 pub async fn confirm_user_password_reset(confirmation_params: ConfirmationParams) -> ValidatorResult {
     finish_confirmation(
         confirmation_params,
-        ConfirmationAction::PasswordReset,
+        ConfirmationAction::ResetPassword,
         async move |confirmation| {
             let db_pool = crate::db_pool().await;
             let user = confirmation.user().await.or_validation_errors()?;
@@ -41,7 +41,7 @@ pub async fn confirm_user_password_reset(confirmation_params: ConfirmationParams
 pub async fn send_user_password_reset_confirmation<'a>(params: ResetPasswordParams) -> sqlx::Result<Confirmation<'a>> {
     let user = get_user_by_username_or_email(&params.username_or_email).await?;
 
-    insert_confirmation(&user, ConfirmationAction::PasswordReset).await
+    insert_confirmation(&user, ConfirmationAction::ResetPassword).await
 }
 
 pub async fn update_user_password<'a>(user: &User<'_>, params: UpdatePasswordParams) -> ValidatorResult<User<'a>> {
@@ -71,7 +71,7 @@ pub async fn update_user_password<'a>(user: &User<'_>, params: UpdatePasswordPar
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -103,7 +103,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn confirm_user_password_reset_with_invalid_code_returns_err() {
-        let confirmation = insert_test_confirmation(Some(ConfirmationAction::PasswordReset)).await;
+        let confirmation = insert_test_confirmation(Some(ConfirmationAction::ResetPassword)).await;
 
         let result = confirm_user_password_reset(ConfirmationParams {
             id: confirmation.id,
@@ -128,14 +128,14 @@ mod tests {
         let returned_confirmation = result.unwrap();
 
         assert_eq!(returned_confirmation.user_id, user.id);
-        assert_eq!(returned_confirmation.action, ConfirmationAction::PasswordReset);
+        assert_eq!(returned_confirmation.action, ConfirmationAction::ResetPassword);
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn send_user_password_reset_confirmation_with_valid_email_returns_ok() {
         let user = insert_test_user(None).await;
 
-        let _ = set_user_email_confirmed(&user).await;
+        let _ = set_user_email_verified(&user).await;
 
         let result = send_user_password_reset_confirmation(ResetPasswordParams {
             username_or_email: user.email.to_string(),
@@ -147,7 +147,7 @@ mod tests {
         let returned_confirmation = result.unwrap();
 
         assert_eq!(returned_confirmation.user_id, user.id);
-        assert_eq!(returned_confirmation.action, ConfirmationAction::PasswordReset);
+        assert_eq!(returned_confirmation.action, ConfirmationAction::ResetPassword);
     }
 
     #[tokio::test(flavor = "multi_thread")]
