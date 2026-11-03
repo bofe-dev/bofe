@@ -13,38 +13,38 @@ pub async fn confirm_user_email<'a>(
 ) -> ValidatorResult<User<'a>> {
     finish_confirmation(
         confirmation_params,
-        ConfirmationAction::Email,
+        ConfirmationAction::VerifyEmail,
         async move |confirmation| {
             if confirmation.user_id != user.id {
                 return Err(ValidationErrors::new());
             }
 
-            set_user_email_confirmed(user).await.or_validation_errors()
+            set_user_email_verified(user).await.or_validation_errors()
         },
     )
     .await
 }
 
 pub async fn send_user_email_confirmation<'a>(user: &User<'_>) -> sqlx::Result<Confirmation<'a>> {
-    if user.email_is_confirmed() {
+    if user.email_is_verified() {
         return Err(sqlx::Error::RowNotFound);
     }
 
-    insert_confirmation(user, ConfirmationAction::Email).await
+    insert_confirmation(user, ConfirmationAction::VerifyEmail).await
 }
 
-pub async fn set_user_email_confirmed<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
+pub async fn set_user_email_verified<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
     let db_pool = crate::db_pool().await;
 
     let updated_user = sqlx::query_as!(
         User,
-        r#"UPDATE users SET email_confirmed_at = current_timestamp
-        WHERE disabled_at IS NULL AND email_confirmed_at IS NULL AND id = $1
+        r#"UPDATE users SET email_verified_at = current_timestamp
+        WHERE disabled_at IS NULL AND email_verified_at IS NULL AND id = $1
         RETURNING
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -71,12 +71,12 @@ pub async fn update_user_email<'a>(user: &User<'_>, params: UpdateEmailParams) -
 
     let updated_user = sqlx::query_as!(
         User,
-        r#"UPDATE users SET email = $2, email_confirmed_at = NULL WHERE disabled_at IS NULL AND id = $1
+        r#"UPDATE users SET email = $2, email_verified_at = NULL WHERE disabled_at IS NULL AND id = $1
         RETURNING
             id,
             username,
             email,
-            email_confirmed_at,
+            email_verified_at,
             encrypted_password,
             full_name,
             display_name,
@@ -106,7 +106,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn confirm_user_email_with_invalid_code_returns_err() {
-        let confirmation = insert_test_confirmation(Some(ConfirmationAction::Email)).await;
+        let confirmation = insert_test_confirmation(Some(ConfirmationAction::VerifyEmail)).await;
         let user = confirmation.user().await.unwrap();
 
         let result = confirm_user_email(
@@ -132,14 +132,14 @@ mod tests {
         let returned_confirmation = result.unwrap();
 
         assert_eq!(returned_confirmation.user_id, user.id);
-        assert_eq!(returned_confirmation.action, ConfirmationAction::Email);
+        assert_eq!(returned_confirmation.action, ConfirmationAction::VerifyEmail);
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn set_user_email_confirmed_with_valid_params_returns_ok() {
         let user = insert_test_user(None).await;
 
-        let result = set_user_email_confirmed(&user).await;
+        let result = set_user_email_verified(&user).await;
 
         assert!(result.is_ok());
 
@@ -147,18 +147,18 @@ mod tests {
 
         assert_eq!(updated_user.id, user.id);
         assert_eq!(updated_user.email, user.email);
-        assert!(updated_user.email_is_confirmed());
+        assert!(updated_user.email_is_verified());
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn set_user_email_confirmed_with_confirmed_email_returns_err() {
         let user = insert_test_user(None).await;
 
-        let result = set_user_email_confirmed(&user).await;
+        let result = set_user_email_verified(&user).await;
 
         assert!(result.is_ok());
 
-        let result = set_user_email_confirmed(&user).await;
+        let result = set_user_email_verified(&user).await;
 
         assert!(result.is_err());
     }

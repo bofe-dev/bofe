@@ -6,9 +6,9 @@ new-confirmation-email-body =
     {-hello} @{$username},
 
     Use this code to {$action ->
-        [confirm_your_email] confirm your email
-        [confirm_your_login] confirm your login
-        [reset_your_password] reset your password
+        [reset_password] reset your password
+        [verify_email] confirm your email
+        [veify_login] confirm your login
         *[other] {$action}
     }:
 

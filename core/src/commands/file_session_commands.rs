@@ -12,7 +12,7 @@ use crate::models::{FileApplication, FileNode, FileSession, Session};
 use super::{random_string, redis_cache_store};
 
 fn generate_file_session_token(file_node_id: Uuid) -> String {
-    format!("{file_node_id}{}", random_string(FILE_CONFIG.session_token_length()))
+    format!("{file_node_id}:{}", random_string(FILE_CONFIG.session_token_length()))
 }
 
 #[concurrent_cached(
