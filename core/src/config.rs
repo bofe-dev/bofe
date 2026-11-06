@@ -7,6 +7,7 @@ use bytesize::ByteSize;
 use envconfig::Envconfig;
 use url::Url;
 
+pub(crate) static API_CONFIG: LazyLock<ApiConfig> = LazyLock::new(|| ApiConfig::init_from_env().unwrap());
 pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
     LazyLock::new(|| ApplicationConfig::init_from_env().unwrap());
 pub(crate) static CACHE_CONFIG: LazyLock<CacheConfig> = LazyLock::new(|| CacheConfig::init_from_env().unwrap());
@@ -18,6 +19,12 @@ pub(crate) static FILE_CONFIG: LazyLock<FileConfig> = LazyLock::new(|| FileConfi
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
 pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfig::init_from_env().unwrap());
+
+#[derive(Envconfig)]
+pub struct ApiConfig {
+    #[envconfig(from = "API_BASE_URL", default = "http://127.0.0.1:8000/")]
+    pub base_url: Url,
+}
 
 #[derive(Envconfig)]
 pub(crate) struct ApplicationConfig {
@@ -75,15 +82,12 @@ pub(crate) struct FileConfig {
     pub file_application_jwe_ttl_secs: u64,
     #[envconfig(from = "FILE_APPLICATION_JWT_TTL_SECS", default = "3600")]
     pub file_application_jwt_ttl_secs: u64,
-
     #[envconfig(from = "FILE_SESSION_TOKEN_MIN_LENGTH", default = "32")]
     session_token_min_length: u8,
     #[envconfig(from = "FILE_SESSION_TOKEN_MAX_LENGTH", default = "64")]
     session_token_max_length: u8,
     #[envconfig(from = "FILE_SESSION_TTL_SECS", default = "3600")]
     session_ttl_secs: u64,
-    #[envconfig(from = "FILE_BASE_URL", default = "http://127.0.0.1:8000/files/")]
-    pub base_url: Url,
 }
 
 impl FileConfig {

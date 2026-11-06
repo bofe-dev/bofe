@@ -93,6 +93,7 @@ cargo run --package bofe-workers
 | Name                          | Type    | Default                                      | Packages        |
 | ----------------------------- | ------- | -------------------------------------------- | --------------- |
 | API_ADDRESS                   | String  | 127.0.0.1:8000                               | api             |
+| API_BASE_URL                  | String  | http://127.0.0.1:8000/                       | api             |
 | API_CLIENT_IP_SOURCE          | String  | ConnectInfo                                  | api             |
 | APPLICATION_JWE_TTL_SECS      | Number  | 3600                                         | api             |
 | APPLICATION_JWT_TTL_SECS      | Number  | 3600                                         | api             |
@@ -108,7 +109,6 @@ cargo run --package bofe-workers
 | FILE_SESSION_TOKEN_MIN_LENGTH | Number  | 32                                           | api             |
 | FILE_SESSION_TOKEN_MAX_LENGTH | Number  | 64                                           | api             |
 | FILE_SESSION_TTL_SECS         | Number  | 86400                                        | api             |
-| FILE_BASE_URL                 | String  | http://127.0.0.1:8000/files/                 | api             |
 | MAILER_ENABLE                 | Boolean | false                                        | monitor         |
 | MAILER_SENDER_ADDRESS         | String  | Bofe dev <no-reply@localhost>                | monitor         |
 | MAILER_SMTP_ADDRESS           | String  | localhost                                    | monitor         |

@@ -1,5 +1,6 @@
 use async_graphql::{Context, ID, Object, Result};
 use chrono::{DateTime, NaiveDate, Utc};
+use url::Url;
 use uuid::Uuid;
 
 use crate::commands;
@@ -31,6 +32,18 @@ impl UserObject<'_> {
 
     async fn initials(&self) -> String {
         self.0.initials()
+    }
+
+    async fn avatar_image_url(&self) -> Result<Option<Url>> {
+        Ok(self.0.avatar_image_url()?)
+    }
+
+    async fn avatar_image_thumbnail_url(
+        &self,
+        #[graphql(default = 256)] width: u16,
+        #[graphql(default = 256)] height: u16,
+    ) -> Result<Option<Url>> {
+        Ok(self.0.avatar_image_thumbnail_url(width, height)?)
     }
 
     async fn display_name(&self) -> &str {

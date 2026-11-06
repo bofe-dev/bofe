@@ -348,6 +348,41 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard")]
+    async fn update_profile(&self, ctx: &Context<'_>, params: UpdateProfileParams) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::update_user_profile(user, params)
+            .await
+            .map(UserObject)
+            .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_USER_PROFILE), Some(errors)))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn upload_avatar_image(&self, ctx: &Context<'_>, file: Option<Upload>) -> Result<UserObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPLOAD_FILE);
+
+        let blob = if let Some(file) = file {
+            let file = file.value(ctx)?;
+
+            Some(
+                &commands::get_or_insert_blob(&file.content)
+                    .await
+                    .or_mutation_error(&error_message)?,
+            )
+        } else {
+            None
+        };
+
+        commands::update_user_avatar_image(user, blob)
+            .await
+            .map(UserObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
     async fn upload_file(
         &self,
         ctx: &Context<'_>,
