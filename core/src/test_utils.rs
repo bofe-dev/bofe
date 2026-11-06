@@ -37,6 +37,17 @@ pub fn fake_text_bytes() -> Bytes {
     Bytes::from(fake_name())
 }
 
+pub fn fake_png_bytes() -> Bytes {
+    let image = image::DynamicImage::ImageRgb8(image::RgbImage::new(1, 1));
+    let mut content = std::io::Cursor::new(Vec::new());
+
+    image
+        .write_to(&mut content, image::ImageFormat::Png)
+        .expect("Could not encode test image");
+
+    Bytes::from(content.into_inner())
+}
+
 pub fn fake_file_node_visibility() -> FileNodeVisibility {
     FileNodeVisibility::iter().choose(&mut rand::rng()).unwrap()
 }
@@ -91,6 +102,14 @@ pub async fn insert_test_blob<'a>() -> Blob<'a> {
     commands::get_or_insert_blob(&content)
         .await
         .expect("Could not insert blob")
+}
+
+pub async fn insert_test_image_blob<'a>() -> Blob<'a> {
+    let content = fake_png_bytes();
+
+    commands::get_or_insert_blob(&content)
+        .await
+        .expect("Could not insert test image blob")
 }
 
 pub async fn insert_test_confirmation<'a>(action: Option<ConfirmationAction>) -> Confirmation<'a> {

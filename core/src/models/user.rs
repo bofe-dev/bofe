@@ -2,10 +2,14 @@ use std::borrow::Cow;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use url::Url;
 use uuid::Uuid;
 
 use crate::commands;
+use crate::config::API_CONFIG;
 use crate::enums::{CountryCode, LanguageCode};
+
+use super::Blob;
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct User<'a> {
@@ -20,12 +24,40 @@ pub struct User<'a> {
     pub birthdate: NaiveDate,
     pub language_code: LanguageCode,
     pub country_code: CountryCode,
+    pub avatar_image_blob_id: Option<Uuid>,
     pub disabled_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
 }
 
 impl User<'_> {
+    pub async fn avatar_image_blob(&self) -> sqlx::Result<Option<Blob<'_>>> {
+        Ok(if let Some(blob_id) = self.avatar_image_blob_id {
+            Some(commands::get_blob_by_id(blob_id).await?)
+        } else {
+            None
+        })
+    }
+
+    pub fn avatar_image_url(&self) -> anyhow::Result<Option<Url>> {
+        Ok(if self.avatar_image_blob_id.is_some() {
+            Some(API_CONFIG.base_url.join(&format!("users/{}/avatar-image", self.id))?)
+        } else {
+            None
+        })
+    }
+
+    pub fn avatar_image_thumbnail_url(&self, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
+        Ok(if self.avatar_image_blob_id.is_some() {
+            Some(API_CONFIG.base_url.join(&format!(
+                "users/{}/avatar-image/thumbnail?width={width}&height={height}",
+                self.id
+            ))?)
+        } else {
+            None
+        })
+    }
+
     pub(crate) fn email_is_verified(&self) -> bool {
         self.email_verified_at.is_some()
     }

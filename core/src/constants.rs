@@ -82,6 +82,7 @@ pub const KEY_TEXT_FAILED_TO_SEND_CONFIRMATION: &str = "failed-to-send-confirmat
 pub const KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE: &str = "failed-to-update-email";
 pub const KEY_TEXT_FAILED_TO_UPDATE_EMAIL: &str = "failed-to-update-file-node";
 pub const KEY_TEXT_FAILED_TO_UPDATE_PASSWORD: &str = "failed-to-update-password";
+pub const KEY_TEXT_FAILED_TO_UPDATE_USER_PROFILE: &str = "failed-to-update-user-profile";
 pub const KEY_TEXT_FAILED_TO_UPLOAD_FILE: &str = "failed-to-upload-file";
 
 pub static REGEX_FILE_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\A[^\/:*?"<>|]{1, 255}\z"#).unwrap());

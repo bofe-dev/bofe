@@ -117,6 +117,24 @@ pub struct UpdateFileNodeParams {
 }
 
 #[derive(async_graphql::InputObject, Validate)]
+pub struct UpdateProfileParams {
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
+    pub full_name: String,
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
+    pub display_name: String,
+    #[validate(custom(function = "validate_birthdate"))]
+    pub birthdate: NaiveDate,
+    pub language_code: LanguageCode,
+    pub country_code: CountryCode,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
 pub(crate) struct UserParams {
     #[validate(
         length(min = 3, max = 16, message = "Must have between 3 and 16 characters"),
@@ -179,4 +197,22 @@ fn validate_username(value: &str) -> Result<(), ValidationError> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_profile_params_reject_future_birthdate() {
+        let params = UpdateProfileParams {
+            full_name: "Test User".to_owned(),
+            display_name: "Test".to_owned(),
+            birthdate: Utc::now().date_naive() + chrono::Days::new(1),
+            language_code: LanguageCode::En,
+            country_code: CountryCode::AR,
+        };
+
+        assert!(params.validate().is_err());
+    }
 }

@@ -13,3 +13,4 @@ failed-to-send-confirmation = Failed to send confirmation
 failed-to-update-email = Failed to update email
 failed-to-update-file-node = Failed to update file node
 failed-to-update-password = Failed to update password
+failed-to-update-user-profile = Failed to update user profile

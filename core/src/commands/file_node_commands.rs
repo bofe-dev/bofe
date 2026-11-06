@@ -2,7 +2,7 @@ use cached::{AsyncRedisCache, concurrent_cached};
 use url::Url;
 use uuid::Uuid;
 
-use crate::config::FILE_CONFIG;
+use crate::config::API_CONFIG;
 use crate::constants::{CACHE_PREFIX_FILE_NODE_IS_TRASHED, CACHE_PREFIX_GET_FILE_NODE_BY_ID};
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
@@ -173,7 +173,7 @@ pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
 
 pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url>> {
     Ok(if file_node.is_file() && !file_node.is_trashed().await? {
-        let file_url = FILE_CONFIG.base_url.join(&file_node.id.to_string())?;
+        let file_url = API_CONFIG.base_url.join(&format!("files/{}", file_node.id))?;
 
         Some(file_url)
     } else {
@@ -189,8 +189,8 @@ pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height
             "thumbnail"
         };
 
-        let file_url = FILE_CONFIG.base_url.join(&format!(
-            "{}/{thumbnail_segment}?width={width}&height={height}",
+        let file_url = API_CONFIG.base_url.join(&format!(
+            "files/{}/{thumbnail_segment}?width={width}&height={height}",
             file_node.id
         ))?;
 

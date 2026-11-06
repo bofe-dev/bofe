@@ -23,6 +23,7 @@ mod session_commands;
 mod user_commands;
 mod user_email_commands;
 mod user_password_commands;
+mod user_profile_commands;
 
 pub use application_commands::*;
 pub(crate) use blob_commands::*;
@@ -37,6 +38,7 @@ pub use session_commands::*;
 pub use user_commands::*;
 pub(crate) use user_email_commands::*;
 pub(crate) use user_password_commands::*;
+pub use user_profile_commands::*;
 
 use crate::config::CACHE_CONFIG;
 

@@ -65,6 +65,11 @@ async fn main() {
         .route("/files/{id}", get(get_file))
         .route("/files/{id}/thumbnail", get(get_file_thumbnail))
         .route("/files/{id}/trashed", get(get_trashed_file_thumbnail))
+        .route("/users/{id}/avatar-image", get(get_user_avatar_image))
+        .route(
+            "/users/{id}/avatar-image/thumbnail",
+            get(get_user_avatar_image_thumbnail),
+        )
         .with_state(graphql_schema)
         .layer(TraceLayer::new_for_http())
         .layer(cors_layer)
