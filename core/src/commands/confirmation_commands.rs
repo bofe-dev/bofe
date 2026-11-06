@@ -107,10 +107,6 @@ pub(crate) async fn insert_confirmation<'a>(
 
     let code = random_numeric_string(CONFIRMATION_CONFIG.code_length);
 
-    if cfg!(debug_assertions) {
-        println!("CONFIRMATION CODE: {}", code);
-    }
-
     let encrypted_code = encrypt_password(&code);
 
     let result = sqlx::query_as!(
