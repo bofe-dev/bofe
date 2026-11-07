@@ -7,7 +7,7 @@ use crate::params::UpdateFileNodeParams;
 
 use super::{
     OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, file_node_name_exists,
-    get_file_nodes,
+    get_file_nodes, suggest_file_node_name,
 };
 
 pub async fn update_file_node<'a>(
@@ -146,9 +146,11 @@ pub async fn update_file_node_parent<'a>(
         }
     }
 
+    let file_name = suggest_file_node_name(&file_node.user().await?, parent, &file_node.name).await;
+
     let updated_file_node = sqlx::query_as!(
         FileNode,
-        r#"UPDATE file_nodes SET parent_id = $2, visibility = $3 WHERE id = $1
+        r#"UPDATE file_nodes SET parent_id = $2, name = $3, visibility = $4 WHERE id = $1
         RETURNING
             id,
             user_id,
@@ -162,7 +164,8 @@ pub async fn update_file_node_parent<'a>(
             updated_at"#,
         file_node.id,    // $1
         parent_id,       // $2
-        visibility as _, // $3
+        file_name,       // $3
+        visibility as _, // $4
     )
     .fetch_one(db_pool)
     .await?;

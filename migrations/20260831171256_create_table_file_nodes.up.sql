@@ -19,6 +19,6 @@ CREATE TABLE file_nodes (
 
 CREATE UNIQUE INDEX index_file_nodes_on_user_id_parent_id_name ON file_nodes (
     user_id, parent_id, name
-) WHERE trashed_at IS NULL;
+) NULLS NOT DISTINCT WHERE trashed_at IS NULL;
 
 SELECT manage_updated_at('file_nodes');
