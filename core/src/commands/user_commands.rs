@@ -1,3 +1,4 @@
+use bytesize::ByteSize;
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
 use uuid::Uuid;
@@ -21,6 +22,27 @@ pub(crate) async fn authenticate_user<'a>(username_or_email: &str, password: &st
     }
 }
 
+#[concurrent_cached(
+    map_error = r##"|_| sqlx::Error::RowNotFound"##,
+    convert = r#"{ user.id }"#,
+    ty = "AsyncRedisCache<Uuid, ByteSize>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_USER_USED_SPACE).await }"##
+)]
+pub(crate) async fn get_user_used_space(user: &User<'_>) -> sqlx::Result<ByteSize> {
+    let db_pool = crate::db_pool().await;
+
+    sqlx::query_scalar!(
+        r#"SELECT COALESCE(SUM(blobs.size_bytes), 0)::BIGINT AS "used_space!"
+        FROM file_nodes
+        JOIN blobs ON blobs.id = file_nodes.blob_id
+        WHERE file_nodes.user_id = $1"#,
+        user.id // $1
+    )
+    .fetch_one(db_pool)
+    .await
+    .map(|used_space| ByteSize(used_space as u64))
+}
+
 pub(crate) async fn delete_user_cache(user: &User<'_>) {
     let username = user.username.to_lowercase();
     let email = user.email.to_lowercase();
@@ -33,6 +55,12 @@ pub(crate) async fn delete_user_cache(user: &User<'_>) {
         GET_USER_BY_USERNAME_OR_EMAIL.cache_delete(CACHE_PREFIX_GET_USER_BY_USERNAME_OR_EMAIL, &username),
         GET_USER_BY_USERNAME_OR_EMAIL.cache_delete(CACHE_PREFIX_GET_USER_BY_USERNAME_OR_EMAIL, &email),
     );
+}
+
+pub(crate) async fn delete_user_space_cache(user_id: Uuid) {
+    GET_USER_USED_SPACE
+        .cache_delete(CACHE_PREFIX_GET_USER_USED_SPACE, &user_id)
+        .await;
 }
 
 pub async fn disable_user<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
@@ -282,9 +310,35 @@ pub(crate) async fn user_username_exists(username: &str) -> bool {
 mod tests {
     use rand::seq::IndexedRandom;
 
-    use crate::{commands::set_user_email_verified, test_utils::*};
+    use crate::commands::set_user_email_verified;
+    use crate::test_utils::*;
 
     use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_user_used_space_without_files_returns_zero() {
+        let user = insert_test_user(None).await;
+
+        let used_space = get_user_used_space(&user).await.unwrap();
+
+        assert_eq!(used_space, ByteSize(0));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_user_used_space_with_files_returns_sum_of_blob_sizes() {
+        let user = insert_test_user(None).await;
+        let first_file = insert_test_file(Some(&user)).await;
+        let first_blob = first_file.blob().await.unwrap().unwrap();
+        let second_file = insert_test_file(Some(&user)).await;
+        let second_blob = second_file.blob().await.unwrap().unwrap();
+
+        let used_space = get_user_used_space(&user).await.unwrap();
+
+        assert_eq!(
+            used_space,
+            ByteSize((first_blob.size_bytes + second_blob.size_bytes) as u64)
+        );
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn authenticate_user_with_valid_params_returns_ok() {

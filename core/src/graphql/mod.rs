@@ -5,9 +5,12 @@ mod guards;
 mod mutation_root;
 mod objects;
 mod query_root;
+mod scalars;
 
 use mutation_root::MutationRoot;
 use query_root::QueryRoot;
+
+pub(crate) use scalars::ByteSizeScalar;
 
 pub type GraphqlSchema = Schema<QueryRoot, MutationRoot, EmptySubscription>;
 

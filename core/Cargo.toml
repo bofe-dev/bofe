@@ -23,7 +23,7 @@ async-graphql = { workspace = true, features = [
 ] }
 base64 = "0.23.1"
 bytes = "1.12.1"
-bytesize = "2.7.0"
+bytesize = { version = "2.7.0", features = ["serde"] }
 cached = { version = "4.1.1", features = [
     "async",
     "redis_store",

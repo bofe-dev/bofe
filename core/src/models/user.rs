@@ -1,12 +1,13 @@
 use std::borrow::Cow;
 
+use bytesize::ByteSize;
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::config::API_CONFIG;
+use crate::config::{API_CONFIG, USER_CONFIG};
 use crate::enums::{CountryCode, LanguageCode};
 
 use super::Blob;
@@ -64,6 +65,20 @@ impl User<'_> {
 
     pub(crate) fn initials(&self) -> String {
         self.username[0..2].to_uppercase()
+    }
+
+    pub async fn available_space(&self) -> sqlx::Result<ByteSize> {
+        self.used_space()
+            .await
+            .map(|used_space| self.total_space() - used_space)
+    }
+
+    pub fn total_space(&self) -> ByteSize {
+        USER_CONFIG.free_quota()
+    }
+
+    pub async fn used_space(&self) -> sqlx::Result<ByteSize> {
+        commands::get_user_used_space(self).await
     }
 
     pub(crate) fn verify_password(&self, password: &str) -> bool {

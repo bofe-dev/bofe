@@ -7,7 +7,7 @@ use crate::constants::{CACHE_PREFIX_FILE_NODE_IS_TRASHED, CACHE_PREFIX_GET_FILE_
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, redis_cache_store};
+use super::{AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, delete_user_space_cache, redis_cache_store};
 
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -33,6 +33,7 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
         .await?;
 
     delete_file_node_cache(file_node).await;
+    delete_user_space_cache(file_node.user_id).await;
 
     Ok(true)
 }

@@ -10,6 +10,7 @@ use url::Url;
 pub(crate) static API_CONFIG: LazyLock<ApiConfig> = LazyLock::new(|| ApiConfig::init_from_env().unwrap());
 pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
     LazyLock::new(|| ApplicationConfig::init_from_env().unwrap());
+pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfig::init_from_env().unwrap());
 pub(crate) static CACHE_CONFIG: LazyLock<CacheConfig> = LazyLock::new(|| CacheConfig::init_from_env().unwrap());
 pub(crate) static CONFIRMATION_CONFIG: LazyLock<ConfirmationConfig> =
     LazyLock::new(|| ConfirmationConfig::init_from_env().unwrap());
@@ -18,7 +19,7 @@ pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
 pub(crate) static FILE_CONFIG: LazyLock<FileConfig> = LazyLock::new(|| FileConfig::init_from_env().unwrap());
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
-pub(crate) static BLOB_CONFIG: LazyLock<BlobConfig> = LazyLock::new(|| BlobConfig::init_from_env().unwrap());
+pub(crate) static USER_CONFIG: LazyLock<UserConfig> = LazyLock::new(|| UserConfig::init_from_env().unwrap());
 
 #[derive(Envconfig)]
 pub struct ApiConfig {
@@ -123,5 +124,17 @@ impl SessionConfig {
 
     pub fn ttl(&self) -> Duration {
         Duration::from_secs(self.ttl_secs)
+    }
+}
+
+#[derive(Envconfig)]
+pub(crate) struct UserConfig {
+    #[envconfig(from = "USER_FREE_QUOTA_BYTES", default = "104857600")]
+    pub free_quota_bytes: u64,
+}
+
+impl UserConfig {
+    pub fn free_quota(&self) -> ByteSize {
+        ByteSize(self.free_quota_bytes)
     }
 }
