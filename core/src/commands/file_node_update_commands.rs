@@ -6,8 +6,8 @@ use crate::models::{Blob, FileNode};
 use crate::params::UpdateFileNodeParams;
 
 use super::{
-    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, file_node_name_exists,
-    get_file_nodes, suggest_file_node_name,
+    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, delete_user_space_cache,
+    file_node_name_exists, get_file_nodes, suggest_file_node_name,
 };
 
 pub async fn update_file_node<'a>(
@@ -270,6 +270,7 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
     .await?;
 
     delete_file_node_cache(file_node).await;
+    delete_user_space_cache(file_node.user_id).await;
 
     Ok(updated_file_node)
 }

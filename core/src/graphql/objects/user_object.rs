@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::commands;
 use crate::enums::{CountryCode, LanguageCode};
+use crate::graphql::ByteSizeScalar;
 use crate::graphql::context::ContextExt;
 use crate::models::User;
 
@@ -32,6 +33,18 @@ impl UserObject<'_> {
 
     async fn initials(&self) -> String {
         self.0.initials()
+    }
+
+    async fn available_space(&self) -> Result<ByteSizeScalar> {
+        Ok(self.0.available_space().await?.into())
+    }
+
+    async fn total_space(&self) -> ByteSizeScalar {
+        self.0.total_space().into()
+    }
+
+    async fn used_space(&self) -> Result<ByteSizeScalar> {
+        Ok(self.0.used_space().await?.into())
     }
 
     async fn avatar_image_url(&self) -> Result<Option<Url>> {

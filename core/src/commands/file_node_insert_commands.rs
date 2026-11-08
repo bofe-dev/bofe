@@ -7,7 +7,8 @@ use crate::models::{Blob, FileNode, User};
 use crate::params::FolderParams;
 
 use super::{
-    OrValidationErrors, ValidationErrorsExt, ValidatorResult, get_folder_by_user_and_id, suggest_file_node_name,
+    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_user_space_cache, get_folder_by_user_and_id,
+    suggest_file_node_name,
 };
 
 async fn insert_file_node<'a>(
@@ -30,7 +31,7 @@ async fn insert_file_node<'a>(
     let blob_id = blob.map(|b| b.id);
     let name = suggest_file_node_name(user, parent, name).await;
 
-    sqlx::query_as!(
+    let file_node = sqlx::query_as!(
         FileNode,
         r#"INSERT INTO file_nodes (user_id, parent_id, blob_id, name, is_folder, visibility)
         VALUES ($1, $2, $3, $4, $5, $6)
@@ -54,7 +55,11 @@ async fn insert_file_node<'a>(
     )
     .fetch_one(db_pool)
     .await
-    .or_validation_errors()
+    .or_validation_errors()?;
+
+    delete_user_space_cache(user.id).await;
+
+    Ok(file_node)
 }
 
 pub async fn insert_file<'a>(

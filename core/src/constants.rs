@@ -55,6 +55,7 @@ pub const CACHE_PREFIX_GET_USER_BY_USERNAME: &str = "get_user_by_username";
 pub const CACHE_PREFIX_GET_USER_BY_USERNAME_OR_EMAIL: &str = "get_user_by_username_or_email";
 pub const CACHE_PREFIX_GET_USER_ID_BY_EMAIL: &str = "get_user_id_by_email";
 pub const CACHE_PREFIX_GET_USER_ID_BY_USERNAME: &str = "get_user_id_by_username";
+pub const CACHE_PREFIX_GET_USER_USED_SPACE: &str = "get_user_used_space";
 
 pub static ERROR_ALREADY_EXISTS: LazyLock<ValidationError> =
     LazyLock::new(|| ValidationError::new("already-exists").with_message(Cow::Borrowed("Already exists")));
