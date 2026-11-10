@@ -781,6 +781,7 @@ dependencies = [
  "jwt-simple",
  "rand 0.10.3",
  "regex",
+ "reqwest",
  "resvg",
  "rust_iso3166",
  "serde",

@@ -1,4 +1,5 @@
 use apalis_redis::RedisStorage;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -14,6 +15,7 @@ pub struct JobsStorage {
     pub new_session: RedisStorage<NewSessionJob>,
     pub new_user: RedisStorage<NewUserJob>,
     pub password_changed: RedisStorage<PasswordChangedJob>,
+    pub billable_space_changed: RedisStorage<BillableSpaceChangedJob>,
 }
 
 impl JobsStorage {
@@ -24,6 +26,7 @@ impl JobsStorage {
             new_session: Self::storage().await,
             new_user: Self::storage().await,
             password_changed: Self::storage().await,
+            billable_space_changed: Self::storage().await,
         }
     }
 
@@ -80,6 +83,17 @@ impl JobsStorage {
             .await
             .expect("Could not store job");
     }
+
+    pub(crate) async fn push_billable_space_changed(&self, user: &User<'_>) {
+        self.billable_space_changed
+            .clone()
+            .push(BillableSpaceChangedJob {
+                user_id: user.id,
+                started_at: Utc::now(),
+            })
+            .await
+            .expect("Could not store job");
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -107,4 +121,10 @@ pub struct NewUserJob {
 #[derive(Deserialize, Serialize)]
 pub struct PasswordChangedJob {
     pub user_id: Uuid,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct BillableSpaceChangedJob {
+    pub user_id: Uuid,
+    pub started_at: DateTime<Utc>,
 }

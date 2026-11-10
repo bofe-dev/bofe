@@ -46,8 +46,9 @@ pub async fn update_file_node<'a>(
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at"#,
@@ -89,8 +90,9 @@ pub async fn update_file_node_name<'a>(file_node: &FileNode<'_>, name: &str) -> 
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at"#,
@@ -157,8 +159,9 @@ pub async fn update_file_node_parent<'a>(
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at"#,
@@ -204,8 +207,9 @@ pub async fn update_file_node_visibility<'a>(
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at"#,
@@ -223,7 +227,7 @@ pub async fn update_file_node_visibility<'a>(
 }
 
 async fn update_file_node_children_visibility(file_node: &FileNode<'_>) -> sqlx::Result<()> {
-    if file_node.is_file() {
+    if file_node.is_file {
         return Ok(());
     }
 
@@ -258,8 +262,9 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at"#,
@@ -271,6 +276,11 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
 
     delete_file_node_cache(file_node).await;
     delete_user_space_cache(file_node.user_id).await;
+
+    crate::jobs_storage()
+        .await
+        .push_billable_space_changed(&file_node.user().await?)
+        .await;
 
     Ok(updated_file_node)
 }

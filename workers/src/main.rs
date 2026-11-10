@@ -62,12 +62,21 @@ async fn main() {
             .build(handlers::password_changed)
     };
 
+    let billable_space_changed_worker = |index| {
+        WorkerBuilder::new(format!("billable-space-changed-{index}"))
+            .backend(jobs_storage.billable_space_changed.clone())
+            .enable_tracing()
+            .concurrency(1)
+            .build(handlers::billable_space_changed)
+    };
+
     Monitor::new()
         .register(new_confirmation_worker)
         .register(new_password_worker)
         .register(new_session_worker)
         .register(new_user_worker)
         .register(password_changed_worker)
+        .register(billable_space_changed_worker)
         .shutdown_timeout(Duration::from_millis(10000))
         .run_with_signal(async {
             info!("Monitor started");

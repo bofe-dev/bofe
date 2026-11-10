@@ -48,7 +48,7 @@ impl FileNodeObject<'_> {
     }
 
     async fn is_file(&self) -> bool {
-        self.0.is_file()
+        self.0.is_file
     }
 
     async fn is_folder(&self) -> bool {

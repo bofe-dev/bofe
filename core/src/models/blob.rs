@@ -20,12 +20,8 @@ pub struct Blob<'a> {
 }
 
 impl Blob<'_> {
-    pub(crate) fn directory(&self) -> PathBuf {
-        BLOB_CONFIG.base_path.join(format!("{}", self.id))
-    }
-
     pub(crate) fn path(&self) -> PathBuf {
-        self.directory().join(format!("default.{}", self.file_type.extension()))
+        BLOB_CONFIG.base_path.join(self.id.to_string())
     }
 
     pub fn thumbnail_file_type(&self) -> BlobFileType {
@@ -37,10 +33,12 @@ impl Blob<'_> {
     }
 
     pub(crate) fn thumbnail_path(&self, width: u16, height: u16) -> PathBuf {
-        self.directory().join(format!(
-            "thumbnail-{width}x{height}.{}",
-            self.thumbnail_file_type().extension()
-        ))
+        self.thumbnails_directory()
+            .join(format!("{width}x{height}.{}", self.thumbnail_file_type().extension()))
+    }
+
+    pub(crate) fn thumbnails_directory(&self) -> PathBuf {
+        BLOB_CONFIG.base_path.join(format!("thumbnails/{}/", self.id))
     }
 
     pub async fn open_file(&self) -> std::io::Result<File> {

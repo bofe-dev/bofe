@@ -18,6 +18,7 @@ pub struct FileNode<'a> {
     pub blob_id: Option<Uuid>,
     pub name: Cow<'a, str>,
     pub visibility: FileNodeVisibility,
+    pub is_file: bool,
     pub is_folder: bool,
     pub trashed_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
@@ -70,10 +71,6 @@ impl FileNode<'_> {
 
     pub async fn thumbnail_url(&self, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
         commands::get_file_thumbnail_url(self, width, height).await
-    }
-
-    pub fn is_file(&self) -> bool {
-        !self.is_folder
     }
 
     pub async fn is_trashed(&self) -> sqlx::Result<bool> {

@@ -90,36 +90,44 @@ cargo run --package bofe-workers
 
 ## Environment variables
 
-| Name                          | Type    | Default                                      | Packages        |
-| ----------------------------- | ------- | -------------------------------------------- | --------------- |
-| API_ADDRESS                   | String  | 127.0.0.1:8000                               | api             |
-| API_BASE_URL                  | String  | http://127.0.0.1:8000/                       | api             |
-| API_CLIENT_IP_SOURCE          | String  | ConnectInfo                                  | api             |
-| APPLICATION_JWE_TTL_SECS      | Number  | 3600                                         | api             |
-| APPLICATION_JWT_TTL_SECS      | Number  | 3600                                         | api             |
-| BLOB_MAX_SIZE_BYTES           | Number  | 104857600                                    | api             |
-| BLOB_BASE_PATH                | String  | ./storage/blobs/                             | api,monitor     |
-| CACHE_REDIS_URL               | String  | redis://127.0.0.1:6379/0                     | api,monitor     |
-| CACHE_TTL_SECS                | Number  | 3600                                         | api,monitor     |
-| CONFIRMATION_CODE_LENGTH      | Number  | 6                                            | api             |
-| DATABASE_MAX_CONNECTIONS      | Number  | 5                                            | api,monitor     |
-| DATABASE_URL                  | String  | postgres://bofe:bofe@127.0.0.1:5432/bofe_dev | api,monitor     |
-| FILE_APPLICATION_JWE_TTL_SECS | Number  | 3600                                         | api             |
-| FILE_APPLICATION_JWT_TTL_SECS | Number  | 3600                                         | api             |
-| FILE_SESSION_TOKEN_MIN_LENGTH | Number  | 32                                           | api             |
-| FILE_SESSION_TOKEN_MAX_LENGTH | Number  | 64                                           | api             |
-| FILE_SESSION_TTL_SECS         | Number  | 86400                                        | api             |
-| MAILER_ENABLE                 | Boolean | false                                        | monitor         |
-| MAILER_SENDER_ADDRESS         | String  | Bofe dev <no-reply@localhost>                | monitor         |
-| MAILER_SMTP_ADDRESS           | String  | localhost                                    | monitor         |
-| MAILER_SMTP_PASSWORD          | String  |                                              | monitor         |
-| MAILER_SMTP_SECURITY          | String  | none                                         | monitor         |
-| MAILER_SMTP_USERNAME          | String  |                                              | monitor         |
-| MAILER_SUPPORT_EMAIL_ADDRESS  | String  | support@localhost                            | monitor         |
-| MONITOR_REDIS_URL             | String  | redis://127.0.0.1:6379/1                     | api,cli,monitor |
-| SESSION_TOKEN_MIN_LENGTH      | Number  | 64                                           | api             |
-| SESSION_TOKEN_MAX_LENGTH      | Number  | 128                                          | api             |
-| SESSION_TTL_SECS              | Number  | 2592000                                      | api             |
+| Name                          | Type    | Default                                      |
+| ----------------------------- | ------- | -------------------------------------------- |
+| API_ADDRESS                   | String  | 127.0.0.1:8000                               |
+| API_BASE_URL                  | String  | http://127.0.0.1:8000/                       |
+| API_CLIENT_IP_SOURCE          | String  | ConnectInfo                                  |
+| APPLICATION_JWE_TTL_SECS      | Number  | 3600                                         |
+| APPLICATION_JWT_TTL_SECS      | Number  | 3600                                         |
+| BILLING_FREE_QUOTA_BYTES      | Number  | 1073741824                                   |
+| BILLING_MAX_QUOTA_BYTES       | Number  | 107374182400                                 |
+| BILLING_PRICE_BYTE_HOUR       | Number  | 0.000000000000013                            |
+| BLOB_MAX_SIZE_BYTES           | Number  | 104857600                                    |
+| BLOB_BASE_PATH                | String  | ./storage/blobs/                             |
+| CACHE_REDIS_URL               | String  | redis://127.0.0.1:6379/0                     |
+| CACHE_TTL_SECS                | Number  | 3600                                         |
+| CONFIRMATION_CODE_LENGTH      | Number  | 6                                            |
+| DATABASE_MAX_CONNECTIONS      | Number  | 5                                            |
+| DATABASE_URL                  | String  | postgres://bofe:bofe@127.0.0.1:5432/bofe_dev |
+| FILE_APPLICATION_JWE_TTL_SECS | Number  | 3600                                         |
+| FILE_APPLICATION_JWT_TTL_SECS | Number  | 3600                                         |
+| FILE_SESSION_TOKEN_MIN_LENGTH | Number  | 32                                           |
+| FILE_SESSION_TOKEN_MAX_LENGTH | Number  | 64                                           |
+| FILE_SESSION_TTL_SECS         | Number  | 3600                                         |
+| IP_GEO_API_KEY                | String  |                                              |
+| MAILER_ENABLE                 | Boolean | false                                        |
+| MAILER_SENDER_ADDRESS         | String  | Bofe dev <no-reply@localhost>                |
+| MAILER_SMTP_ADDRESS           | String  | localhost                                    |
+| MAILER_SMTP_PASSWORD          | String  |                                              |
+| MAILER_SMTP_SECURITY          | String  | none                                         |
+| MAILER_SMTP_USERNAME          | String  |                                              |
+| MAILER_SUPPORT_EMAIL_ADDRESS  | String  | support@localhost                            |
+| MONITOR_REDIS_URL             | String  | redis://127.0.0.1:6379/1                     |
+| POLAR_ACCESS_TOKEN            | String  |                                              |
+| POLAR_BASE_URL                | String  | https://sandbox-api.polar.sh/v1/             |
+| POLAR_SUBSCRIPTION_ID         | String  |                                              |
+| POLAR_SUCCESS_BASE_URL        | String  | http://127.0.0.1:8080/                       |
+| SESSION_TOKEN_MIN_LENGTH      | Number  | 64                                           |
+| SESSION_TOKEN_MAX_LENGTH      | Number  | 128                                          |
+| SESSION_TTL_SECS              | Number  | 2592000                                      |
 
 ## License
 

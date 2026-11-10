@@ -80,6 +80,7 @@ pub async fn disable_user<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
             language_code AS "language_code!: LanguageCode",
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
+            total_space_bytes,
             disabled_at,
             created_at,
             updated_at"#,
@@ -115,6 +116,7 @@ pub async fn get_user_by_id<'a>(id: Uuid) -> sqlx::Result<User<'a>> {
             language_code AS "language_code!: LanguageCode",
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
+            total_space_bytes,
             disabled_at,
             created_at,
             updated_at
@@ -153,6 +155,7 @@ pub async fn get_user_by_username<'a>(username: &str) -> sqlx::Result<User<'a>> 
             language_code AS "language_code!: LanguageCode",
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
+            total_space_bytes,
             disabled_at,
             created_at,
             updated_at
@@ -190,6 +193,7 @@ pub(crate) async fn get_user_by_username_or_email<'a>(username_or_email: &str) -
             language_code AS "language_code!: LanguageCode",
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
+            total_space_bytes,
             disabled_at,
             created_at,
             updated_at
@@ -277,6 +281,7 @@ pub(crate) async fn insert_user<'a>(params: UserParams) -> ValidatorResult<User<
             language_code AS "language_code!: LanguageCode",
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
+            total_space_bytes,
             disabled_at,
             created_at,
             updated_at"#,
