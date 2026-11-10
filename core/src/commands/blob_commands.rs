@@ -212,7 +212,8 @@ pub(crate) async fn delete_blob(blob: &Blob<'_>) -> sqlx::Result<()> {
     .execute(db_pool)
     .await?;
 
-    let _ = std::fs::remove_dir_all(blob.directory());
+    let _ = std::fs::remove_file(blob.path());
+    let _ = std::fs::remove_dir_all(blob.thumbnails_directory());
 
     Ok(())
 }
@@ -292,7 +293,7 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
     .fetch_one(&mut *transaction)
     .await?;
 
-    std::fs::create_dir_all(blob.directory())?;
+    std::fs::create_dir_all(&BLOB_CONFIG.base_path)?;
 
     std::fs::write(blob.path(), content)?;
 

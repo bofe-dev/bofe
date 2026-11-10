@@ -35,6 +35,13 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
     delete_file_node_cache(file_node).await;
     delete_user_space_cache(file_node.user_id).await;
 
+    if file_node.is_file {
+        crate::jobs_storage()
+            .await
+            .push_billable_space_changed(&file_node.user().await?)
+            .await;
+    }
+
     Ok(true)
 }
 
@@ -93,8 +100,9 @@ pub(crate) async fn get_file_nodes<'a>(
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at
@@ -127,8 +135,9 @@ pub(crate) async fn get_file_node_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'
             parent_id,
             blob_id,
             name,
-            is_folder,
             visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
             trashed_at,
             created_at,
             updated_at
@@ -173,7 +182,7 @@ pub async fn get_file_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
 }
 
 pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url>> {
-    Ok(if file_node.is_file() && !file_node.is_trashed().await? {
+    Ok(if file_node.is_file && !file_node.is_trashed().await? {
         let file_url = API_CONFIG.base_url.join(&format!("files/{}", file_node.id))?;
 
         Some(file_url)
@@ -183,7 +192,7 @@ pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url
 }
 
 pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
-    Ok(if file_node.is_file() {
+    Ok(if file_node.is_file {
         let thumbnail_segment = if file_node.is_trashed().await? {
             "trashed"
         } else {
@@ -204,7 +213,7 @@ pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height
 pub(crate) async fn get_folder_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
     let file_node = get_file_node_by_id(id).await?;
 
-    if file_node.is_file() {
+    if file_node.is_file {
         return Err(sqlx::Error::RowNotFound);
     }
 
@@ -218,7 +227,7 @@ pub(crate) async fn get_folder_by_user_and_id<'a>(
 ) -> sqlx::Result<FileNode<'a>> {
     let file_node = get_file_node_by_user_and_id(user, id, target_user).await?;
 
-    if file_node.is_file() {
+    if file_node.is_file {
         return Err(sqlx::Error::RowNotFound);
     }
 

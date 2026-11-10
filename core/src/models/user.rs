@@ -7,7 +7,7 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::config::{API_CONFIG, USER_CONFIG};
+use crate::config::{API_CONFIG, BILLING_CONFIG};
 use crate::enums::{CountryCode, LanguageCode};
 
 use super::Blob;
@@ -26,6 +26,7 @@ pub struct User<'a> {
     pub language_code: LanguageCode,
     pub country_code: CountryCode,
     pub avatar_image_blob_id: Option<Uuid>,
+    pub total_space_bytes: i64,
     pub disabled_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
@@ -73,8 +74,18 @@ impl User<'_> {
             .map(|used_space| self.total_space() - used_space)
     }
 
+    pub async fn billable_used_space(&self) -> sqlx::Result<ByteSize> {
+        let used_space = self.used_space().await?;
+
+        if used_space > BILLING_CONFIG.free_quota() {
+            Ok(used_space - BILLING_CONFIG.free_quota())
+        } else {
+            Ok(ByteSize(0))
+        }
+    }
+
     pub fn total_space(&self) -> ByteSize {
-        USER_CONFIG.free_quota()
+        ByteSize(self.total_space_bytes as u64).max(BILLING_CONFIG.free_quota())
     }
 
     pub async fn used_space(&self) -> sqlx::Result<ByteSize> {

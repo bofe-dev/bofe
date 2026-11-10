@@ -262,6 +262,7 @@ CREATE TABLE users (
     birthdate date NOT NULL,
     language_code language_code NOT NULL DEFAULT 'en',
     country_code country_code NOT NULL,
+    total_space_bytes bigint NOT NULL DEFAULT 1073741824,
     disabled_at timestamptz NULL,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NULL,

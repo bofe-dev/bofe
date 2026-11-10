@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use validator::{ValidationError, ValidationErrors};
 
 mod application_commands;
+mod billable_space_usage_commands;
 mod blob_commands;
 mod confirmation_commands;
 mod file_application_commands;
@@ -26,6 +27,7 @@ mod user_password_commands;
 mod user_profile_commands;
 
 pub use application_commands::*;
+pub use billable_space_usage_commands::*;
 pub(crate) use blob_commands::*;
 pub use confirmation_commands::*;
 pub use file_application_commands::*;
