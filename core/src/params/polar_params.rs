@@ -1,0 +1,41 @@
+use std::net::IpAddr;
+
+use serde::Serialize;
+use url::Url;
+use uuid::Uuid;
+
+use crate::enums::CountryCode;
+
+#[derive(Serialize)]
+pub struct PolarCheckoutSessionParams<M = ()>
+where
+    M: Serialize,
+{
+    /// List of product IDs available to select at that checkout. The first one will be selected by default.
+    pub products: Vec<Uuid>,
+    /// ID of the customer in your system. If a matching customer exists on Polar, the resulting order will be linked to this customer. Otherwise, a new customer will be created with this external ID set.
+    pub external_customer_id: Uuid,
+    /// Name of the customer.
+    pub customer_name: String,
+    /// Email address of the customer.
+    pub customer_email: String,
+    pub customer_ip_address: IpAddr,
+    pub customer_billing_name: String,
+    /// Billing address of the customer.
+    pub customer_billing_address: PolarCustomerBillingAddressParams,
+    /// Key-value object allowing you to store additional information.
+    pub metadata: M,
+    ///URL where the customer will be redirected after a successful payment.You can add the `checkout_id={CHECKOUT_ID}` query parameter to retrieve the checkout session id.
+    pub success_url: Url,
+}
+
+#[derive(Serialize)]
+pub struct PolarCustomerBillingAddressParams {
+    /// Examples: `"US"` `"SE"` `"FR"`
+    pub country: CountryCode,
+    pub line1: Option<String>,
+    pub line2: Option<String>,
+    pub postal_code: Option<String>,
+    pub city: Option<String>,
+    pub state: Option<String>,
+}

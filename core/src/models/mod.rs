@@ -5,6 +5,7 @@ mod confirmation;
 mod file_application;
 mod file_node;
 mod file_session;
+mod polar;
 mod session;
 mod user;
 
@@ -15,5 +16,6 @@ pub use confirmation::Confirmation;
 pub use file_application::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles};
 pub use file_node::FileNode;
 pub use file_session::FileSession;
+pub use polar::{PolarCheckoutSession, PolarSubscription, PolarSubscriptionMetadata, PolarWebhookEvent};
 pub use session::Session;
 pub use user::User;

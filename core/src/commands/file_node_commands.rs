@@ -12,8 +12,9 @@ use super::{AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, delete_user_space_cache, r
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
 
+    let user = file_node.user().await?;
+
     if file_node.is_folder {
-        let user = file_node.user().await?;
         let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user)).await;
 
         if let Ok(file_nodes) = child_file_nodes {
@@ -33,7 +34,7 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
         .await?;
 
     delete_file_node_cache(file_node).await;
-    delete_user_space_cache(file_node.user_id).await;
+    delete_user_space_cache(&user).await;
 
     if file_node.is_file {
         crate::jobs_storage()

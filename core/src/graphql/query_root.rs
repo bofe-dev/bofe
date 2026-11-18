@@ -1,7 +1,7 @@
 use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
-use crate::graphql::objects::{FileApplicationObject, FileNodeObject};
+use crate::graphql::objects::{FileApplicationObject, FileNodeObject, PolarCheckoutSessionObject};
 use crate::{Info, commands};
 
 use super::context::ContextExt;
@@ -57,6 +57,12 @@ impl QueryRoot {
             .await?
             .with_user(user)
             .map(FileNodeObject)?)
+    }
+
+    async fn polar_checkout_session(&self, id: Uuid) -> Result<PolarCheckoutSessionObject> {
+        Ok(commands::get_polar_checkout_session(id)
+            .await
+            .map(PolarCheckoutSessionObject)?)
     }
 
     #[graphql(guard = "UserGuard")]

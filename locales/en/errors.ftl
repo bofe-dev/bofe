@@ -1,6 +1,8 @@
 failed-to-confirm-email = Failed to confirm email
 failed-to-confirm-password-reset = Failed to confirm password reset
+failed-to-create-file-session = Failed to create file session
 failed-to-create-folder = Failed to create folder
+failed-to-create-polar-checkout-session = Failed to create Polar checkout session
 failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
 failed-to-delete-file-node = Failed to delete file or folder
@@ -14,3 +16,4 @@ failed-to-update-email = Failed to update email
 failed-to-update-file-node = Failed to update file node
 failed-to-update-password = Failed to update password
 failed-to-update-user-profile = Failed to update user profile
+failed-to-upload-file = Failed to upload file

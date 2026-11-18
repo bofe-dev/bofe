@@ -1,8 +1,12 @@
+use std::str::FromStr;
+
 use async_graphql::{InputValueError, InputValueResult, Number, Scalar, ScalarType, Value};
 use bytesize::ByteSize;
 
+use crate::types::Money;
+
 #[cfg_attr(test, derive(Debug))]
-pub(crate) struct ByteSizeScalar(ByteSize);
+pub struct ByteSizeScalar(pub ByteSize);
 
 impl From<ByteSize> for ByteSizeScalar {
     fn from(value: ByteSize) -> Self {
@@ -13,22 +17,52 @@ impl From<ByteSize> for ByteSizeScalar {
 #[Scalar(name = "ByteSize")]
 impl ScalarType for ByteSizeScalar {
     fn parse(value: Value) -> InputValueResult<Self> {
-        let Value::Number(number) = value else {
-            return Err(InputValueError::expected_type(value));
-        };
-
-        number
-            .as_u64()
-            .map(|bytes| Self(ByteSize(bytes)))
-            .ok_or_else(|| InputValueError::custom("ByteSize must be a nonnegative integer"))
+        match value {
+            Value::Number(number) => number
+                .as_u64()
+                .map(|value| Self(ByteSize(value)))
+                .ok_or_else(|| InputValueError::expected_type(Value::Number(number))),
+            Value::String(text) => Ok(Self(ByteSize::from_str(&text).map_err(InputValueError::custom)?)),
+            _ => Err(InputValueError::expected_type(value)),
+        }
     }
 
     fn is_valid(value: &Value) -> bool {
-        matches!(value, Value::Number(number) if number.as_u64().is_some())
+        match value {
+            Value::Number(number) => number.as_u64().is_some(),
+            Value::String(text) => ByteSize::from_str(text).is_ok(),
+            _ => false,
+        }
     }
 
     fn to_value(&self) -> Value {
         Value::Number(Number::from(self.0.as_u64()))
+    }
+}
+
+#[Scalar]
+impl ScalarType for Money {
+    fn parse(value: Value) -> InputValueResult<Self> {
+        match value {
+            Value::Number(number) => number
+                .as_f64()
+                .map(|value| value.into())
+                .ok_or_else(|| InputValueError::expected_type(Value::Number(number))),
+            Value::String(text) => Money::from_str(&text).map_err(InputValueError::custom),
+            _ => Err(InputValueError::expected_type(value)),
+        }
+    }
+
+    fn is_valid(value: &Value) -> bool {
+        match value {
+            Value::Number(number) => number.as_f64().is_some(),
+            Value::String(text) => Money::from_str(text).is_ok(),
+            _ => false,
+        }
+    }
+
+    fn to_value(&self) -> Value {
+        Value::String(self.to_string())
     }
 }
 

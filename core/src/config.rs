@@ -6,6 +6,9 @@ use std::time::Duration;
 use bytesize::ByteSize;
 use envconfig::Envconfig;
 use url::Url;
+use uuid::Uuid;
+
+use crate::types::Money;
 
 pub(crate) static API_CONFIG: LazyLock<ApiConfig> = LazyLock::new(|| ApiConfig::init_from_env().unwrap());
 pub(crate) static APPLICATION_CONFIG: LazyLock<ApplicationConfig> =
@@ -39,38 +42,20 @@ pub(crate) struct ApplicationConfig {
 
 #[derive(Envconfig)]
 pub(crate) struct BillingConfig {
-    #[envconfig(from = "BILLING_FREE_QUOTA_BYTES", default = "1073741824")]
-    pub free_quota_bytes: u64,
-    #[envconfig(from = "BILLING_MAX_QUOTA_BYTES", default = "107374182400")]
-    pub max_quota_bytes: u64,
-    #[allow(dead_code)]
-    #[envconfig(from = "BILLING_PRICE_BYTE_HOUR", default = "0.000000000000013")]
-    pub price_byte_hour: f64,
-}
-
-impl BillingConfig {
-    pub fn free_quota(&self) -> ByteSize {
-        ByteSize(self.free_quota_bytes)
-    }
-
-    #[allow(dead_code)]
-    pub fn max_quota(&self) -> ByteSize {
-        ByteSize(self.max_quota_bytes)
-    }
+    #[envconfig(from = "BILLING_FREE_QUOTA", default = "1 GiB")]
+    pub free_quota: ByteSize,
+    #[envconfig(from = "BILLING_MAX_QUOTA", default = "100 GiB")]
+    pub max_quota: ByteSize,
+    #[envconfig(from = "BILLING_PRICE_BYTE_HOUR", default = "0.000000000000013 USD")]
+    pub price_byte_hour: Money,
 }
 
 #[derive(Envconfig)]
 pub(crate) struct BlobConfig {
-    #[envconfig(from = "BLOB_MAX_SIZE_BYTES", default = "104857600")]
-    pub max_size_bytes: u64,
+    #[envconfig(from = "BLOB_MAX_SIZE", default = "100 MiB")]
+    pub max_size: ByteSize,
     #[envconfig(from = "BLOB_BASE_PATH", default = "./storage/blobs/")]
     pub base_path: PathBuf,
-}
-
-impl BlobConfig {
-    pub fn max_file_size(&self) -> ByteSize {
-        ByteSize(self.max_size_bytes)
-    }
 }
 
 #[derive(Envconfig)]
@@ -134,14 +119,19 @@ pub(crate) struct MonitorConfig {
 #[allow(dead_code)]
 #[derive(Envconfig)]
 pub(crate) struct PolarConfig {
-    #[envconfig(from = "POLAR_ACCESS_TOKEN", default = "")]
+    #[envconfig(from = "POLAR_ACCESS_TOKEN")]
     pub access_token: String,
     #[envconfig(from = "POLAR_BASE_URL", default = "https://sandbox-api.polar.sh/v1/")]
-    pub base_url: String,
-    #[envconfig(from = "POLAR_SUBSCRIPTION_ID", default = "")]
-    pub subscription_id: String,
-    #[envconfig(from = "POLAR_SUCCESS_BASE_URL", default = "http://127.0.0.1:8080/")]
-    pub success_base_url: String,
+    pub base_url: Url,
+    #[envconfig(from = "POLAR_PRODUCT_ID")]
+    pub product_id: Uuid,
+    #[envconfig(
+        from = "POLAR_SUCCESS_URL",
+        default = "http://127.0.0.1:8080/checkout-successful/?checkout_id={CHECKOUT_ID}"
+    )]
+    pub success_url: Url,
+    #[envconfig(from = "POLAR_WEBHOOK_SECRET")]
+    pub webhook_secret: String,
 }
 
 #[derive(Envconfig)]

@@ -2,15 +2,12 @@ use bytesize::ByteSize;
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
 use uuid::Uuid;
-use validator::Validate;
 
-use crate::commands::ValidatorResult;
 use crate::constants::*;
 use crate::enums::{CountryCode, LanguageCode};
 use crate::models::User;
-use crate::params::UserParams;
 
-use super::{AsyncRedisCacheExt, OrValidationErrors, encrypt_password, redis_cache_store};
+use super::{AsyncRedisCacheExt, redis_cache_store};
 
 pub(crate) async fn authenticate_user<'a>(username_or_email: &str, password: &str) -> sqlx::Result<User<'a>> {
     let user = get_user_by_username_or_email(username_or_email).await?;
@@ -57,9 +54,9 @@ pub(crate) async fn delete_user_cache(user: &User<'_>) {
     );
 }
 
-pub(crate) async fn delete_user_space_cache(user_id: Uuid) {
+pub(crate) async fn delete_user_space_cache(user: &User<'_>) {
     GET_USER_USED_SPACE
-        .cache_delete(CACHE_PREFIX_GET_USER_USED_SPACE, &user_id)
+        .cache_delete(CACHE_PREFIX_GET_USER_USED_SPACE, &user.id)
         .await;
 }
 
@@ -81,6 +78,8 @@ pub async fn disable_user<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
             total_space_bytes,
+            free_quota_bytes,
+            polar_subscription_id,
             disabled_at,
             created_at,
             updated_at"#,
@@ -117,6 +116,8 @@ pub async fn get_user_by_id<'a>(id: Uuid) -> sqlx::Result<User<'a>> {
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
             total_space_bytes,
+            free_quota_bytes,
+            polar_subscription_id,
             disabled_at,
             created_at,
             updated_at
@@ -156,6 +157,8 @@ pub async fn get_user_by_username<'a>(username: &str) -> sqlx::Result<User<'a>> 
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
             total_space_bytes,
+            free_quota_bytes,
+            polar_subscription_id,
             disabled_at,
             created_at,
             updated_at
@@ -194,6 +197,8 @@ pub(crate) async fn get_user_by_username_or_email<'a>(username_or_email: &str) -
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
             total_space_bytes,
+            free_quota_bytes,
+            polar_subscription_id,
             disabled_at,
             created_at,
             updated_at
@@ -248,59 +253,6 @@ async fn get_user_id_by_username(username: &str) -> sqlx::Result<Uuid> {
     .fetch_one(db_pool)
     .await
     .map(|record| record.id)
-}
-
-pub(crate) async fn insert_user<'a>(params: UserParams) -> ValidatorResult<User<'a>> {
-    params.validate()?;
-
-    let db_pool = crate::db_pool().await;
-    let display_name = params.full_name.split(' ').next().unwrap();
-    let encrypted_password = encrypt_password(&params.password);
-
-    let user = sqlx::query_as!(
-        User,
-        r#"INSERT INTO users (
-            username,
-            email,
-            encrypted_password,
-            display_name,
-            full_name,
-            birthdate,
-            language_code,
-            country_code
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        RETURNING
-            id,
-            username,
-            email,
-            email_verified_at,
-            encrypted_password,
-            full_name,
-            display_name,
-            birthdate,
-            language_code AS "language_code!: LanguageCode",
-            country_code AS "country_code!: CountryCode",
-            avatar_image_blob_id,
-            total_space_bytes,
-            disabled_at,
-            created_at,
-            updated_at"#,
-        params.username,             // $1
-        params.email.to_lowercase(), // $2
-        encrypted_password,          // $3
-        display_name,                // $4
-        params.full_name,            // $5
-        params.birthdate,            // $6
-        params.language_code as _,   // $7
-        params.country_code as _,    // $8
-    )
-    .fetch_one(db_pool)
-    .await
-    .or_validation_errors()?;
-
-    crate::jobs_storage().await.push_new_user(&user).await;
-
-    Ok(user)
 }
 
 pub(crate) async fn user_email_exists(email: &str) -> bool {
@@ -458,59 +410,6 @@ mod tests {
     #[tokio::test]
     async fn get_user_by_username_with_invalid_username_returns_err() {
         let result = get_user_by_username(&fake_username()).await;
-
-        assert!(result.is_err());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn insert_user_with_valid_params_returns_ok() {
-        let username = fake_username();
-        let email = fake_email();
-        let password = fake_password();
-        let full_name = fake_name();
-        let birthdate = fake_birthdate();
-        let language_code = fake_language_code();
-        let country_code = fake_country_code();
-
-        let result = insert_user(UserParams {
-            username: username.clone(),
-            email: email.clone(),
-            password,
-            full_name: full_name.clone(),
-            birthdate,
-            language_code,
-            country_code,
-        })
-        .await;
-
-        assert!(result.is_ok());
-
-        let user = result.unwrap();
-
-        assert_eq!(user.username, username);
-        assert_eq!(user.email, email);
-        assert_eq!(user.full_name, full_name);
-        assert_eq!(user.birthdate, birthdate);
-        assert_eq!(user.language_code, language_code);
-        assert_eq!(user.country_code, country_code);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn insert_user_with_empty_params_returns_err() {
-        let birthdate = fake_birthdate();
-        let language_code = fake_language_code();
-        let country_code = fake_country_code();
-
-        let result = insert_user(UserParams {
-            username: String::new(),
-            email: String::new(),
-            password: String::new(),
-            full_name: String::new(),
-            birthdate,
-            language_code,
-            country_code,
-        })
-        .await;
 
         assert!(result.is_err());
     }

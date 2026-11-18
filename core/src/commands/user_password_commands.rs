@@ -80,6 +80,8 @@ pub async fn update_user_password<'a>(user: &User<'_>, params: UpdatePasswordPar
             country_code AS "country_code!: CountryCode",
             avatar_image_blob_id,
             total_space_bytes,
+            free_quota_bytes,
+            polar_subscription_id,
             disabled_at,
             created_at,
             updated_at"#,

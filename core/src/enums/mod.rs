@@ -1,11 +1,15 @@
+mod blob_file_type;
+mod country_code;
+mod polar_enums;
+
+use std::str::FromStr;
+
 use fluent_templates::{LanguageIdentifier, langid};
 use serde::{Deserialize, Serialize};
 
-mod blob_file_type;
-mod country_code;
-
 pub use blob_file_type::BlobFileType;
 pub use country_code::CountryCode;
+pub use polar_enums::{PolarCheckoutSessionStatus, PolarWebhookEventType};
 
 use crate::locales::L10n;
 
@@ -17,6 +21,23 @@ pub enum ConfirmationAction {
     ResetPassword,
     VerifyEmail,
     VerifyLogin,
+}
+
+#[derive(strum::Display, Clone)]
+#[strum(serialize_all = "UPPERCASE")]
+pub enum CurrencyCode {
+    USD,
+}
+
+impl FromStr for CurrencyCode {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.to_uppercase().as_str() {
+            "USD" => Ok(Self::USD),
+            _ => Err(format!("Unknown currency code: {}", value)),
+        }
+    }
 }
 
 #[cfg_attr(test, derive(strum::EnumIter, Debug))]

@@ -274,7 +274,7 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
     let available_space =
         get_blob_available_space().map_err(|e| sqlx::Error::Io(std::io::Error::other(e.to_string())))?;
 
-    if size > BLOB_CONFIG.max_file_size() || size > available_space {
+    if size > BLOB_CONFIG.max_size || size > available_space {
         return Err(sqlx::Error::Io(std::io::Error::other(
             "File size exceeds maximum allowed size or insufficient storage",
         )));
