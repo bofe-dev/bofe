@@ -95,8 +95,5 @@ pub async fn handle_polar_webhook_event(payload: &[u8], headers: &HeaderMap) -> 
         anyhow::Error::from(e)
     })?;
 
-    Ok(serde_json::from_slice(payload).map_err(|e| {
-        tracing::error!("Failed to parse Polar webhook event: {:?}", e);
-        anyhow::Error::from(e)
-    })?)
+    Ok(serde_json::from_slice(payload)?)
 }
