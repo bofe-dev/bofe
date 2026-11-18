@@ -20,11 +20,14 @@ mod file_node_insert_commands;
 mod file_node_trash_commands;
 mod file_node_update_commands;
 mod file_session_commands;
+mod polar_commands;
 mod session_commands;
 mod user_commands;
 mod user_email_commands;
+mod user_insert_commands;
 mod user_password_commands;
 mod user_profile_commands;
+mod user_subscription_commands;
 
 pub use application_commands::*;
 pub use billable_space_usage_commands::*;
@@ -36,11 +39,14 @@ pub(crate) use file_node_insert_commands::*;
 pub use file_node_trash_commands::*;
 pub(crate) use file_node_update_commands::*;
 pub use file_session_commands::*;
+pub use polar_commands::*;
 pub use session_commands::*;
 pub use user_commands::*;
 pub(crate) use user_email_commands::*;
+pub(crate) use user_insert_commands::*;
 pub(crate) use user_password_commands::*;
-pub use user_profile_commands::*;
+pub(crate) use user_profile_commands::*;
+pub use user_subscription_commands::*;
 
 use crate::config::CACHE_CONFIG;
 

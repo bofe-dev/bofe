@@ -123,8 +123,8 @@ cargo run --package bofe-workers
 | MONITOR_REDIS_URL             | String  | redis://127.0.0.1:6379/1                     |
 | POLAR_ACCESS_TOKEN            | String  |                                              |
 | POLAR_BASE_URL                | String  | https://sandbox-api.polar.sh/v1/             |
-| POLAR_SUBSCRIPTION_ID         | String  |                                              |
-| POLAR_SUCCESS_BASE_URL        | String  | http://127.0.0.1:8080/                       |
+| POLAR_PRODUCT_ID              | String  |                                              |
+| POLAR_SUCCESS_URL             | String  | http://127.0.0.1:8080/checkout-successful/   |
 | SESSION_TOKEN_MIN_LENGTH      | Number  | 64                                           |
 | SESSION_TOKEN_MAX_LENGTH      | Number  | 128                                          |
 | SESSION_TTL_SECS              | Number  | 2592000                                      |

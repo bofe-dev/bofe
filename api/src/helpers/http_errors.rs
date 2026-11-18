@@ -4,6 +4,9 @@ use crate::constants::*;
 
 pub trait OrHttpError<T> {
     #[allow(clippy::result_large_err)]
+    fn or_bad_request(self) -> Result<T>;
+
+    #[allow(clippy::result_large_err)]
     fn or_forbidden(self) -> Result<T>;
 
     #[allow(clippy::result_large_err)]
@@ -17,6 +20,10 @@ pub trait OrHttpError<T> {
 }
 
 impl<T> OrHttpError<T> for Option<T> {
+    fn or_bad_request(self) -> Result<T> {
+        self.ok_or_else(|| RESPONSE_ERROR_BAD_REQUEST.clone().into())
+    }
+
     fn or_forbidden(self) -> Result<T> {
         self.ok_or_else(|| RESPONSE_ERROR_FORBIDDEN.clone().into())
     }
@@ -35,6 +42,13 @@ impl<T> OrHttpError<T> for Option<T> {
 }
 
 impl<T, E> OrHttpError<T> for Result<T, E> {
+    fn or_bad_request(self) -> Result<T> {
+        match self {
+            Ok(value) => Ok(value),
+            Err(_) => Err(RESPONSE_ERROR_BAD_REQUEST.clone().into()),
+        }
+    }
+
     fn or_forbidden(self) -> Result<T> {
         match self {
             Ok(value) => Ok(value),

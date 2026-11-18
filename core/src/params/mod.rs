@@ -1,3 +1,5 @@
+mod polar_params;
+
 use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -8,6 +10,8 @@ use crate::commands;
 use crate::constants::*;
 use crate::enums::BlobFileType;
 use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
+
+pub use polar_params::{PolarCheckoutSessionParams, PolarCustomerBillingAddressParams};
 
 #[derive(Validate)]
 pub struct ApplicationParams {

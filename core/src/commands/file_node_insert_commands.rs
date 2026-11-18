@@ -55,7 +55,7 @@ async fn insert_file_node<'a>(
     .await
     .or_validation_errors()?;
 
-    delete_user_space_cache(user.id).await;
+    delete_user_space_cache(user).await;
 
     if file_node.is_file {
         crate::jobs_storage().await.push_billable_space_changed(user).await;
@@ -107,9 +107,7 @@ pub async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> Validat
 
 #[cfg(test)]
 mod tests {
-    use crate::test_utils::{
-        fake_file_node_visibility, fake_name, insert_test_blob, insert_test_folder, insert_test_user,
-    };
+    use crate::test_utils::*;
 
     use super::*;
 

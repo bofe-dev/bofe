@@ -9,6 +9,7 @@ use tracing_subscriber::{EnvFilter, Layer};
 
 mod config;
 mod constants;
+mod types;
 
 #[cfg(test)]
 mod test_utils;
@@ -21,7 +22,7 @@ pub mod locales;
 pub mod models;
 pub mod params;
 
-use crate::config::DATABASE_CONFIG;
+use crate::config::{DATABASE_CONFIG, POLAR_CONFIG};
 use crate::jobs::JobsStorage;
 
 #[derive(Serialize)]
@@ -67,4 +68,8 @@ pub fn start_tracing_subscriber() {
     tracing_subscriber::registry().with(fmt_layer).init();
 
     tracing::info!("Tracing subscriber initialized.");
+}
+
+pub fn polar_webhook_secret() -> &'static str {
+    &POLAR_CONFIG.webhook_secret
 }

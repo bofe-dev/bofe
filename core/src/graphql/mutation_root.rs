@@ -7,16 +7,33 @@ use validator::ValidationErrors;
 use crate::commands;
 use crate::constants::*;
 use crate::enums::FileNodeVisibility;
+use crate::graphql::ByteSizeScalar;
 use crate::params::*;
 
 use super::context::ContextExt;
 use super::guards::{GuestGuard, UserGuard};
-use super::objects::{ConfirmationObject, FileNodeObject, FileSessionObject, SessionObject, UserObject};
+use super::objects::*;
 
 pub struct MutationRoot;
 
 #[Object]
 impl MutationRoot {
+    #[graphql(guard = "UserGuard")]
+    async fn create_polar_checkout_for_subscription(
+        &self,
+        ctx: &Context<'_>,
+        total_space: ByteSizeScalar,
+    ) -> Result<PolarCheckoutSessionObject> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let client_ip = ctx.client_ip();
+
+        commands::create_polar_checkout_for_subscription(user, *client_ip, total_space.0)
+            .await
+            .map(PolarCheckoutSessionObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION))
+    }
+
     #[graphql(guard = "UserGuard")]
     async fn confirm_email(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<UserObject<'_>> {
         let user = ctx.user();
@@ -429,6 +446,8 @@ trait ToMutationError {
         to_mutation_error(message, None)
     }
 }
+
+impl ToMutationError for anyhow::Error {}
 
 impl ToMutationError for sqlx::Error {}
 

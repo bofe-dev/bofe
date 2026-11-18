@@ -263,6 +263,8 @@ CREATE TABLE users (
     language_code language_code NOT NULL DEFAULT 'en',
     country_code country_code NOT NULL,
     total_space_bytes bigint NOT NULL DEFAULT 1073741824,
+    free_quota_bytes bigint NOT NULL DEFAULT 1073741824,
+    polar_subscription_id uuid NULL,
     disabled_at timestamptz NULL,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NULL,
@@ -271,5 +273,6 @@ CREATE TABLE users (
 
 CREATE UNIQUE INDEX index_users_on_username ON users USING btree (username);
 CREATE UNIQUE INDEX index_users_on_email ON users USING btree (email);
+CREATE UNIQUE INDEX index_users_on_polar_subscription_id ON users USING btree (polar_subscription_id);
 
 SELECT manage_updated_at('users');

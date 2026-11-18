@@ -1,18 +1,20 @@
+mod file_application_object;
+mod file_node_object;
+mod file_session_object;
+mod polar_objects;
+mod session_object;
+mod user_object;
+
 use async_graphql::{ID, Object};
 use chrono::{DateTime, Utc};
 
 use crate::Info;
 use crate::models::Confirmation;
 
-mod file_application_object;
-mod file_node_object;
-mod file_session_object;
-mod session_object;
-mod user_object;
-
 pub use file_application_object::FileApplicationObject;
 pub use file_node_object::FileNodeObject;
 pub use file_session_object::FileSessionObject;
+pub use polar_objects::PolarCheckoutSessionObject;
 pub use session_object::SessionObject;
 pub use user_object::UserObject;
 

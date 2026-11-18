@@ -8,6 +8,7 @@ use crate::enums::{CountryCode, LanguageCode};
 use crate::graphql::ByteSizeScalar;
 use crate::graphql::context::ContextExt;
 use crate::models::User;
+use crate::types::Money;
 
 use super::FileNodeObject;
 
@@ -45,6 +46,22 @@ impl UserObject<'_> {
 
     async fn used_space(&self) -> Result<ByteSizeScalar> {
         Ok(self.0.used_space().await?.into())
+    }
+
+    async fn free_quota(&self) -> ByteSizeScalar {
+        self.0.free_quota().into()
+    }
+
+    async fn min_quota(&self) -> Result<ByteSizeScalar> {
+        Ok(self.0.min_quota().await?.into())
+    }
+
+    async fn max_quota(&self) -> ByteSizeScalar {
+        self.0.max_quota().into()
+    }
+
+    async fn price_byte_hour(&self) -> Money {
+        self.0.price_byte_hour()
     }
 
     async fn avatar_image_url(&self) -> Result<Option<Url>> {

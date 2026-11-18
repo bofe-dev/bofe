@@ -71,6 +71,7 @@ pub const KEY_TEXT_FAILED_TO_CONFIRM_EMAIL: &str = "failed-to-confirm-email";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET: &str = "failed-to-confirm-password-reset";
 pub const KEY_TEXT_FAILED_TO_CREATE_FILE_SESSION: &str = "failed-to-create-file-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_FOLDER: &str = "failed-to-create-folder";
+pub const KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION: &str = "failed-to-create-polar-checkout-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
 pub const KEY_TEXT_FAILED_TO_DELETE_FILE_NODE: &str = "failed-to-delete-file-node";

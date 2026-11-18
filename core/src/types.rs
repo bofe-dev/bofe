@@ -1,0 +1,41 @@
+use std::fmt::Display;
+use std::str::FromStr;
+
+use crate::enums::CurrencyCode;
+
+#[derive(Clone)]
+pub struct Money(f64, CurrencyCode);
+
+impl Display for Money {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {}", self.0, self.1)
+    }
+}
+
+impl From<f64> for Money {
+    fn from(amount: f64) -> Self {
+        Money(amount, CurrencyCode::USD)
+    }
+}
+
+impl FromStr for Money {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let mut value_parts = value.splitn(2, ' ');
+
+        let amount = value_parts
+            .next()
+            .ok_or("Invalid amount")?
+            .parse::<f64>()
+            .map_err(|_| "Invalid amount")?;
+
+        let currency = if let Some(value) = value_parts.next() {
+            CurrencyCode::from_str(value)?
+        } else {
+            CurrencyCode::USD
+        };
+
+        Ok(Money(amount, currency))
+    }
+}

@@ -1,6 +1,8 @@
 failed-to-confirm-email = Error al confirmar correo electrónico
 failed-to-confirm-password-reset = Error al confirmar restablecimiento de contraseña
+failed-to-create-file-session = Error al crear sesión de archivo
 failed-to-create-folder = Error al crear carpeta
+failed-to-create-polar-checkout-session = Error al crear la sesión de pago de Polar
 failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario
 failed-to-delete-file-node = Error al eliminar archivo o carpeta
@@ -14,3 +16,4 @@ failed-to-update-email = Error al actualizar correo electrónico
 failed-to-update-file-node = Error al actualizar nodo de archivo
 failed-to-update-password = Error al actualizar contraseña
 failed-to-update-user-profile = Error al actualizar el perfil de usuario
+failed-to-upload-file = Error al subir archivo

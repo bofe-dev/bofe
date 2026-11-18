@@ -61,6 +61,7 @@ async fn main() {
     let router = Router::new()
         .route("/", get(get_index))
         .route("/graphql", post(post_graphql))
+        .route("/webhooks/polar", post(post_webhook_polar))
         .route("/ws", get(get_graphql_ws))
         .route("/files/{id}", get(get_file))
         .route("/files/{id}/thumbnail", get(get_file_thumbnail))

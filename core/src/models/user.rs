@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::commands;
 use crate::config::{API_CONFIG, BILLING_CONFIG};
 use crate::enums::{CountryCode, LanguageCode};
+use crate::types::Money;
 
 use super::Blob;
 
@@ -27,6 +28,8 @@ pub struct User<'a> {
     pub country_code: CountryCode,
     pub avatar_image_blob_id: Option<Uuid>,
     pub total_space_bytes: i64,
+    pub free_quota_bytes: i64,
+    pub polar_subscription_id: Option<Uuid>,
     pub disabled_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
@@ -76,20 +79,37 @@ impl User<'_> {
 
     pub async fn billable_used_space(&self) -> sqlx::Result<ByteSize> {
         let used_space = self.used_space().await?;
+        let free_quota = self.free_quota();
 
-        if used_space > BILLING_CONFIG.free_quota() {
-            Ok(used_space - BILLING_CONFIG.free_quota())
+        if used_space > free_quota {
+            Ok(used_space - free_quota)
         } else {
             Ok(ByteSize(0))
         }
     }
 
     pub fn total_space(&self) -> ByteSize {
-        ByteSize(self.total_space_bytes as u64).max(BILLING_CONFIG.free_quota())
+        ByteSize(self.total_space_bytes as u64).max(self.free_quota())
     }
 
     pub async fn used_space(&self) -> sqlx::Result<ByteSize> {
         commands::get_user_used_space(self).await
+    }
+
+    pub fn free_quota(&self) -> ByteSize {
+        ByteSize(self.free_quota_bytes as u64).max(BILLING_CONFIG.free_quota)
+    }
+
+    pub async fn min_quota(&self) -> sqlx::Result<ByteSize> {
+        Ok(self.free_quota().max(self.used_space().await?))
+    }
+
+    pub fn max_quota(&self) -> ByteSize {
+        BILLING_CONFIG.max_quota
+    }
+
+    pub fn price_byte_hour(&self) -> Money {
+        BILLING_CONFIG.price_byte_hour.clone()
     }
 
     pub(crate) fn verify_password(&self, password: &str) -> bool {
