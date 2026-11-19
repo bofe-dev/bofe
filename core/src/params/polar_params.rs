@@ -39,3 +39,16 @@ pub struct PolarCustomerBillingAddressParams {
     pub city: Option<String>,
     pub state: Option<String>,
 }
+
+#[derive(Serialize)]
+pub struct PolarEventParams<M>
+where
+    M: Serialize,
+{
+    /// The name of the event.
+    pub name: String,
+    /// ID of the customer in your system associated with the event.
+    pub external_customer_id: Uuid,
+    /// Key-value object allowing you to store additional information.
+    pub metadata: M,
+}

@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::ops::Mul;
 use std::str::FromStr;
 
 use crate::enums::CurrencyCode;
@@ -9,6 +10,14 @@ pub struct Money(f64, CurrencyCode);
 impl Display for Money {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} {}", self.0, self.1)
+    }
+}
+
+impl Mul<f64> for Money {
+    type Output = Self;
+
+    fn mul(self, rhs: f64) -> Self::Output {
+        Money(self.0 * rhs, self.1)
     }
 }
 
@@ -37,5 +46,11 @@ impl FromStr for Money {
         };
 
         Ok(Money(amount, currency))
+    }
+}
+
+impl Money {
+    pub fn amount(&self) -> f64 {
+        self.0
     }
 }

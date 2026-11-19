@@ -39,7 +39,7 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
     if file_node.is_file {
         crate::jobs_storage()
             .await
-            .push_billable_space_changed(&file_node.user().await?)
+            .push_usage_billing_changed(&file_node.user().await?)
             .await;
     }
 

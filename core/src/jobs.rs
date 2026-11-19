@@ -15,7 +15,7 @@ pub struct JobsStorage {
     pub new_session: RedisStorage<NewSessionJob>,
     pub new_user: RedisStorage<NewUserJob>,
     pub password_changed: RedisStorage<PasswordChangedJob>,
-    pub billable_space_changed: RedisStorage<BillableSpaceChangedJob>,
+    pub usage_billing_changed: RedisStorage<UsageBillingChangedJob>,
 }
 
 impl JobsStorage {
@@ -26,7 +26,7 @@ impl JobsStorage {
             new_session: Self::storage().await,
             new_user: Self::storage().await,
             password_changed: Self::storage().await,
-            billable_space_changed: Self::storage().await,
+            usage_billing_changed: Self::storage().await,
         }
     }
 
@@ -84,10 +84,10 @@ impl JobsStorage {
             .expect("Could not store job");
     }
 
-    pub(crate) async fn push_billable_space_changed(&self, user: &User<'_>) {
-        self.billable_space_changed
+    pub(crate) async fn push_usage_billing_changed(&self, user: &User<'_>) {
+        self.usage_billing_changed
             .clone()
-            .push(BillableSpaceChangedJob {
+            .push(UsageBillingChangedJob {
                 user_id: user.id,
                 started_at: Utc::now(),
             })
@@ -124,7 +124,7 @@ pub struct PasswordChangedJob {
 }
 
 #[derive(Deserialize, Serialize)]
-pub struct BillableSpaceChangedJob {
+pub struct UsageBillingChangedJob {
     pub user_id: Uuid,
     pub started_at: DateTime<Utc>,
 }

@@ -279,7 +279,7 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
     delete_file_node_cache(file_node).await;
     delete_user_space_cache(&user).await;
 
-    crate::jobs_storage().await.push_billable_space_changed(&user).await;
+    crate::jobs_storage().await.push_usage_billing_changed(&user).await;
 
     Ok(updated_file_node)
 }
