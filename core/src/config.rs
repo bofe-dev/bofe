@@ -123,6 +123,8 @@ pub(crate) struct PolarConfig {
     pub access_token: String,
     #[envconfig(from = "POLAR_BASE_URL", default = "https://sandbox-api.polar.sh/v1/")]
     pub base_url: Url,
+    #[envconfig(from = "POLAR_PRICE_UNIT", default = "0.000001 USD")]
+    pub price_unit: Money,
     #[envconfig(from = "POLAR_PRODUCT_ID")]
     pub product_id: Uuid,
     #[envconfig(

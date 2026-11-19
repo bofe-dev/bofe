@@ -11,7 +11,7 @@ use crate::constants::*;
 use crate::enums::BlobFileType;
 use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
 
-pub use polar_params::{PolarCheckoutSessionParams, PolarCustomerBillingAddressParams};
+pub(crate) use polar_params::{PolarCheckoutSessionParams, PolarCustomerBillingAddressParams, PolarEventParams};
 
 #[derive(Validate)]
 pub struct ApplicationParams {

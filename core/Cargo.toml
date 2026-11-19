@@ -12,7 +12,7 @@ chrono.workspace = true
 [dependencies]
 anyhow.workspace = true
 apalis.workspace = true
-apalis-redis = "1.0.0"
+apalis-redis = "1.1.1"
 argon2 = "0.6.0"
 async-graphql = { workspace = true, features = [
     "chrono",
@@ -45,7 +45,7 @@ fluent-templates = "0.15.1"
 futures = "0.3.34"
 image = "0.25.10"
 jwt-simple = "0.15.0"
-rand = "0.10.3"
+rand = "0.10.4"
 regex = "1.13.1"
 reqwest.workspace = true
 resvg = "0.50.0"

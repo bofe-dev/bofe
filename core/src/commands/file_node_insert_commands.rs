@@ -58,7 +58,7 @@ async fn insert_file_node<'a>(
     delete_user_space_cache(user).await;
 
     if file_node.is_file {
-        crate::jobs_storage().await.push_billable_space_changed(user).await;
+        crate::jobs_storage().await.push_usage_billing_changed(user).await;
     }
 
     Ok(file_node)

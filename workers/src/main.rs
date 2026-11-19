@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use apalis::layers::WorkerBuilderExt;
 use apalis::prelude::{Monitor, WorkerBuilder};
+use apalis_cron::CronScheduler;
+use apalis_cron::builder::schedule;
 use tokio::signal::unix::SignalKind;
 use tracing::info;
 
@@ -21,6 +23,16 @@ async fn main() {
     let mut sigterm = tokio::signal::unix::signal(SignalKind::terminate()).expect("Could not create sigterm listener");
 
     let jobs_storage = bofe_core::jobs_storage().await;
+
+    let nofify_usage_billings_worker = |index| {
+        let daily_schedule = schedule().each().day().at("00:00").build();
+
+        WorkerBuilder::new(format!("notify-usage-billings-{index}"))
+            .backend(CronScheduler::new(daily_schedule))
+            .enable_tracing()
+            .concurrency(1)
+            .build(handlers::notify_usage_billings)
+    };
 
     let new_confirmation_worker = |index| {
         WorkerBuilder::new(format!("new-confirmation-{index}"))
@@ -62,21 +74,22 @@ async fn main() {
             .build(handlers::password_changed)
     };
 
-    let billable_space_changed_worker = |index| {
-        WorkerBuilder::new(format!("billable-space-changed-{index}"))
-            .backend(jobs_storage.billable_space_changed.clone())
+    let usage_billing_changed_worker = |index| {
+        WorkerBuilder::new(format!("usage-billing-changed-{index}"))
+            .backend(jobs_storage.usage_billing_changed.clone())
             .enable_tracing()
             .concurrency(1)
-            .build(handlers::billable_space_changed)
+            .build(handlers::usage_billing_changed)
     };
 
     Monitor::new()
+        .register(nofify_usage_billings_worker)
         .register(new_confirmation_worker)
         .register(new_password_worker)
         .register(new_session_worker)
         .register(new_user_worker)
         .register(password_changed_worker)
-        .register(billable_space_changed_worker)
+        .register(usage_billing_changed_worker)
         .shutdown_timeout(Duration::from_millis(10000))
         .run_with_signal(async {
             info!("Monitor started");

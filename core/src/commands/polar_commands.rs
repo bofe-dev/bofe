@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::config::POLAR_CONFIG;
 use crate::models::{PolarCheckoutSession, PolarWebhookEvent};
-use crate::params::PolarCheckoutSessionParams;
+use crate::params::{PolarCheckoutSessionParams, PolarEventParams};
 
 static POLAR_REQUEST_CLIENT: LazyLock<Client> = LazyLock::new(Client::new);
 static REGEX_QUERY_ARRAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[[0-9]+\]").unwrap());
@@ -96,4 +96,16 @@ pub async fn handle_polar_webhook_event(payload: &[u8], headers: &HeaderMap) -> 
     })?;
 
     Ok(serde_json::from_slice(payload)?)
+}
+
+/// **Ingest batch of events.**
+///
+/// Scopes: `events:write`
+///
+/// Reference: <https://docs.polar.sh/api-reference/events/ingest>
+pub async fn ingest_polar_events<M>(events: Vec<PolarEventParams<M>>) -> anyhow::Result<serde_json::Value>
+where
+    M: Serialize,
+{
+    send_polar_post_request("events/ingest", &serde_json::json!({ "events": events })).await
 }
