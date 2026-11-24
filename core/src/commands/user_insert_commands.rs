@@ -44,7 +44,9 @@ pub(crate) async fn insert_user<'a>(params: UserParams) -> ValidatorResult<User<
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at"#,
         params.username,             // $1

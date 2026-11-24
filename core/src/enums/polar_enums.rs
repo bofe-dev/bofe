@@ -18,6 +18,14 @@ impl PolarCheckoutSessionStatus {
 
 #[derive(Deserialize)]
 pub enum PolarWebhookEventType {
-    #[serde(rename = "subscription.created")]
-    SubscriptionCreated,
+    #[serde(rename = "subscription.active")]
+    SubscriptionActive,
+    #[serde(rename = "subscription.un-canceled")]
+    SubscriptionUncanceled,
+    #[serde(rename = "subscription.canceled")]
+    SubscriptionCanceled,
+    #[serde(rename = "subscription.cycled")]
+    SubscriptionCycled,
+    #[serde(rename = "subscription.revoked")]
+    SubscriptionRevoked,
 }

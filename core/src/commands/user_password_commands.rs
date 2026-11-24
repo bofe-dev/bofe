@@ -82,7 +82,9 @@ pub async fn update_user_password<'a>(user: &User<'_>, params: UpdatePasswordPar
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at"#,
         user.id,            // $1

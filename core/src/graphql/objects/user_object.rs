@@ -64,6 +64,30 @@ impl UserObject<'_> {
         self.0.price_byte_hour()
     }
 
+    async fn polar_subscription_is_active(&self) -> bool {
+        self.0.polar_subscription_is_active()
+    }
+
+    async fn polar_subscription_is_cancelable(&self) -> Result<bool> {
+        Ok(self.0.polar_subscription_is_cancelable().await?)
+    }
+
+    async fn polar_subscription_is_canceled(&self) -> bool {
+        self.0.polar_subscription_is_canceled()
+    }
+
+    async fn polar_subscription_canceled_at(&self) -> Option<DateTime<Utc>> {
+        self.0.polar_subscription_canceled_at
+    }
+
+    async fn polar_subscription_started_at(&self) -> Option<DateTime<Utc>> {
+        self.0.polar_subscription_started_at
+    }
+
+    async fn polar_subscription_ends_at(&self) -> Option<DateTime<Utc>> {
+        self.0.polar_subscription_ends_at
+    }
+
     async fn avatar_image_url(&self) -> Result<Option<Url>> {
         Ok(self.0.avatar_image_url()?)
     }

@@ -1,3 +1,4 @@
+failed-to-cancel-polar-subscription = Error al cancelar la suscripción de Polar
 failed-to-confirm-email = Error al confirmar correo electrónico
 failed-to-confirm-password-reset = Error al confirmar restablecimiento de contraseña
 failed-to-create-file-session = Error al crear sesión de archivo
@@ -11,9 +12,11 @@ failed-to-empty-trash = Error al vaciar papelera
 failed-to-move-file-node-to-trash = Error al mover archivo o carpeta a la papelera
 failed-to-refresh-session = Error al refrescar sesión
 failed-to-restore-file-node-from-trash = Error al restaurar archivo o carpeta desde la papelera
+failed-to-restore-polar-subscription = Error al restaurar la suscripción de Polar
 failed-to-send-confirmation = Error al enviar confirmación
 failed-to-update-email = Error al actualizar correo electrónico
 failed-to-update-file-node = Error al actualizar nodo de archivo
 failed-to-update-password = Error al actualizar contraseña
+failed-to-update-total-space = Error al actualizar el espacio total
 failed-to-update-user-profile = Error al actualizar el perfil de usuario
 failed-to-upload-file = Error al subir archivo

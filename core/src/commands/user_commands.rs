@@ -80,7 +80,9 @@ pub async fn disable_user<'a>(user: &User<'_>) -> sqlx::Result<User<'a>> {
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at"#,
         user.id // $1
@@ -118,7 +120,9 @@ pub async fn get_user_by_id<'a>(id: Uuid) -> sqlx::Result<User<'a>> {
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at
         FROM users
@@ -159,7 +163,9 @@ pub async fn get_user_by_username<'a>(username: &str) -> sqlx::Result<User<'a>> 
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at
         FROM users WHERE disabled_at IS NULL AND LOWER(username) = LOWER($1) LIMIT 1"#,
@@ -199,7 +205,9 @@ pub(crate) async fn get_user_by_username_or_email<'a>(username_or_email: &str) -
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at
         FROM users

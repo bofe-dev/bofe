@@ -19,19 +19,14 @@ pub struct MutationRoot;
 #[Object]
 impl MutationRoot {
     #[graphql(guard = "UserGuard")]
-    async fn create_polar_checkout_for_subscription(
-        &self,
-        ctx: &Context<'_>,
-        total_space: ByteSizeScalar,
-    ) -> Result<PolarCheckoutSessionObject> {
+    async fn cancel_polar_subscription<'a>(&self, ctx: &'a Context<'a>) -> Result<UserObject<'a>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
-        let client_ip = ctx.client_ip();
 
-        commands::create_polar_checkout_for_subscription(user, *client_ip, total_space.0)
+        commands::cancel_user_polar_subscription(user)
             .await
-            .map(PolarCheckoutSessionObject)
-            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION))
+            .map(UserObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CANCEL_POLAR_SUBSCRIPTION))
     }
 
     #[graphql(guard = "UserGuard")]
@@ -91,6 +86,22 @@ impl MutationRoot {
             .await
             .map(FileNodeObject)
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn create_polar_checkout_for_subscription(
+        &self,
+        ctx: &Context<'_>,
+        total_space: ByteSizeScalar,
+    ) -> Result<PolarCheckoutSessionObject> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let client_ip = ctx.client_ip();
+
+        commands::create_polar_checkout_for_subscription(user, *client_ip, total_space.0)
+            .await
+            .map(PolarCheckoutSessionObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION))
     }
 
     #[graphql(guard = "GuestGuard")]
@@ -192,6 +203,17 @@ impl MutationRoot {
             .await
             .map(FileNodeObject)
             .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn restore_polar_subscription<'a>(&self, ctx: &'a Context<'a>) -> Result<UserObject<'a>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::restore_user_polar_subscription(user)
+            .await
+            .map(UserObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_POLAR_SUBSCRIPTION))
     }
 
     #[graphql(guard = "UserGuard")]
@@ -373,6 +395,21 @@ impl MutationRoot {
             .await
             .map(UserObject)
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_USER_PROFILE), Some(errors)))
+    }
+
+    #[graphql(guard = "UserGuard")]
+    async fn update_total_space<'a>(
+        &self,
+        ctx: &'a Context<'a>,
+        total_space: ByteSizeScalar,
+    ) -> Result<UserObject<'a>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::update_user_total_space(user, total_space.0)
+            .await
+            .map(UserObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_TOTAL_SPACE))
     }
 
     #[graphql(guard = "UserGuard")]
