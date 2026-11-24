@@ -1,4 +1,5 @@
 use bytesize::ByteSize;
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
 use uuid::Uuid;
@@ -31,8 +32,18 @@ pub struct PolarCustomer {
 pub struct PolarSubscription {
     /// The ID of the object.
     pub id: Uuid,
-    pub customer: PolarCustomer,
+    /// Whether the subscription will be canceled at the end of the current period.
+    pub cancel_at_period_end: bool,
+    /// The timestamp when the subscription was canceled. The subscription might still be active if `cancel_at_period_end` is `true`.
+    pub canceled_at: Option<DateTime<Utc>>,
+    /// The timestamp when the subscription started.
+    pub started_at: Option<DateTime<Utc>>,
+    /// The timestamp when the subscription will end.
+    pub ends_at: Option<DateTime<Utc>>,
+    /// The timestamp when the subscription ended.
+    pub ended_at: Option<DateTime<Utc>>,
     pub metadata: PolarSubscriptionMetadata,
+    pub customer: PolarCustomer,
 }
 
 #[derive(Deserialize, Serialize)]

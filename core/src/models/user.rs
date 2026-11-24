@@ -30,7 +30,9 @@ pub struct User<'a> {
     pub total_space_bytes: i64,
     pub free_quota_bytes: i64,
     pub polar_subscription_id: Option<Uuid>,
-    pub disabled_at: Option<DateTime<Utc>>,
+    pub polar_subscription_canceled_at: Option<DateTime<Utc>>,
+    pub polar_subscription_started_at: Option<DateTime<Utc>>,
+    pub polar_subscription_ends_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -89,7 +91,11 @@ impl User<'_> {
     }
 
     pub fn total_space(&self) -> ByteSize {
-        ByteSize(self.total_space_bytes as u64).max(self.free_quota())
+        if self.polar_subscription_is_active() && !self.polar_subscription_is_canceled() {
+            ByteSize(self.total_space_bytes as u64).max(self.free_quota())
+        } else {
+            self.free_quota()
+        }
     }
 
     pub async fn used_space(&self) -> sqlx::Result<ByteSize> {
@@ -101,7 +107,9 @@ impl User<'_> {
     }
 
     pub async fn min_quota(&self) -> sqlx::Result<ByteSize> {
-        Ok(self.free_quota().max(self.used_space().await?))
+        Ok(ByteSize::gib(
+            self.free_quota().max(self.used_space().await?).as_gib().floor() as u64 + 1,
+        ))
     }
 
     pub fn max_quota(&self) -> ByteSize {
@@ -110,6 +118,21 @@ impl User<'_> {
 
     pub fn price_byte_hour(&self) -> Money {
         BILLING_CONFIG.price_byte_hour.clone()
+    }
+
+    pub(crate) fn polar_subscription_is_active(&self) -> bool {
+        self.polar_subscription_started_at.is_some()
+            && self
+                .polar_subscription_ends_at
+                .map_or_else(|| true, |ends_at| ends_at > Utc::now())
+    }
+
+    pub async fn polar_subscription_is_cancelable(&self) -> sqlx::Result<bool> {
+        Ok(self.free_quota() >= self.used_space().await?)
+    }
+
+    pub(crate) fn polar_subscription_is_canceled(&self) -> bool {
+        self.polar_subscription_canceled_at.is_some()
     }
 
     pub(crate) fn verify_password(&self, password: &str) -> bool {

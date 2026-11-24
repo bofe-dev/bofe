@@ -67,6 +67,7 @@ pub static ERROR_PASSWORD_MUST_CHANGE: LazyLock<ValidationError> = LazyLock::new
     ValidationError::new("password-must-change").with_message(Cow::Borrowed("Must be different from current password"))
 });
 
+pub const KEY_TEXT_FAILED_TO_CANCEL_POLAR_SUBSCRIPTION: &str = "failed-to-cancel-polar-subscription";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_EMAIL: &str = "failed-to-confirm-email";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET: &str = "failed-to-confirm-password-reset";
 pub const KEY_TEXT_FAILED_TO_CREATE_FILE_SESSION: &str = "failed-to-create-file-session";
@@ -80,10 +81,12 @@ pub const KEY_TEXT_FAILED_TO_EMPTY_TRASH: &str = "failed-to-empty-trash";
 pub const KEY_TEXT_FAILED_TO_MOVE_FILE_NODE_TO_TRASH: &str = "failed-to-move-file-node-to-trash";
 pub const KEY_TEXT_FAILED_TO_REFRESH_SESSION: &str = "failed-to-refresh-session";
 pub const KEY_TEXT_FAILED_TO_RESTORE_FILE_NODE_FROM_TRASH: &str = "failed-to-restore-file-node-from-trash";
+pub const KEY_TEXT_FAILED_TO_RESTORE_POLAR_SUBSCRIPTION: &str = "failed-to-restore-polar-subscription";
 pub const KEY_TEXT_FAILED_TO_SEND_CONFIRMATION: &str = "failed-to-send-confirmation";
 pub const KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE: &str = "failed-to-update-email";
 pub const KEY_TEXT_FAILED_TO_UPDATE_EMAIL: &str = "failed-to-update-file-node";
 pub const KEY_TEXT_FAILED_TO_UPDATE_PASSWORD: &str = "failed-to-update-password";
+pub const KEY_TEXT_FAILED_TO_UPDATE_TOTAL_SPACE: &str = "failed-to-update-total-space";
 pub const KEY_TEXT_FAILED_TO_UPDATE_USER_PROFILE: &str = "failed-to-update-user-profile";
 pub const KEY_TEXT_FAILED_TO_UPLOAD_FILE: &str = "failed-to-upload-file";
 

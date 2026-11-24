@@ -52,3 +52,11 @@ where
     /// Key-value object allowing you to store additional information.
     pub metadata: M,
 }
+
+#[derive(Serialize)]
+pub struct PolarSubscriptionParams {
+    /// Cancel an active subscription once the current period ends.
+    ///
+    /// Or uncancel a subscription currently set to be revoked at period end.
+    pub cancel_at_period_end: bool,
+}

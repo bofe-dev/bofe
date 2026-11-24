@@ -55,7 +55,9 @@ pub async fn set_user_email_verified<'a>(user: &User<'_>) -> sqlx::Result<User<'
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at"#,
         user.id, // $1
@@ -91,7 +93,9 @@ pub async fn update_user_email<'a>(user: &User<'_>, params: UpdateEmailParams) -
             total_space_bytes,
             free_quota_bytes,
             polar_subscription_id,
-            disabled_at,
+            polar_subscription_canceled_at,
+            polar_subscription_started_at,
+            polar_subscription_ends_at,
             created_at,
             updated_at"#,
         user.id,      // $1

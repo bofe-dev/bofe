@@ -1,3 +1,4 @@
+failed-to-cancel-polar-subscription = Failed to cancel Polar subscription
 failed-to-confirm-email = Failed to confirm email
 failed-to-confirm-password-reset = Failed to confirm password reset
 failed-to-create-file-session = Failed to create file session
@@ -11,9 +12,11 @@ failed-to-empty-trash = Failed to empty trash
 failed-to-move-file-node-to-trash = Failed to move file or folder to trash
 failed-to-refresh-session = Failed to refresh session
 failed-to-restore-file-node-from-trash = Failed to restore file or folder from trash
+failed-to-restore-polar-subscription = Failed to restore Polar subscription
 failed-to-send-confirmation = Failed to send confirmation
 failed-to-update-email = Failed to update email
 failed-to-update-file-node = Failed to update file node
 failed-to-update-password = Failed to update password
+failed-to-update-total-space = Failed to update total space
 failed-to-update-user-profile = Failed to update user profile
 failed-to-upload-file = Failed to upload file
