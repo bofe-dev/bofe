@@ -19,7 +19,7 @@ impl QueryRoot {
         InfoObject(Info::default())
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn file_applications(
         &self,
         can_create: Option<bool>,
@@ -32,7 +32,7 @@ impl QueryRoot {
             .collect())
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
         let user = ctx.user();
 
@@ -49,7 +49,7 @@ impl QueryRoot {
             .collect())
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
 
@@ -65,7 +65,7 @@ impl QueryRoot {
             .map(PolarCheckoutSessionObject)?)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn trashed_file_nodes(&self, ctx: &Context<'_>) -> Result<Vec<FileNodeObject<'_>>> {
         let user = ctx.user();
 
@@ -74,5 +74,9 @@ impl QueryRoot {
             .into_iter()
             .map(FileNodeObject)
             .collect())
+    }
+
+    async fn user_by_username<'a>(&self, username: String) -> Result<UserObject<'a>> {
+        Ok(commands::get_user_by_username(&username).await.map(UserObject)?)
     }
 }

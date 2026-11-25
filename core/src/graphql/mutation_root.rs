@@ -18,7 +18,7 @@ pub struct MutationRoot;
 
 #[Object]
 impl MutationRoot {
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn cancel_polar_subscription<'a>(&self, ctx: &'a Context<'a>) -> Result<UserObject<'a>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -29,7 +29,7 @@ impl MutationRoot {
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CANCEL_POLAR_SUBSCRIPTION))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn confirm_email(&self, ctx: &Context<'_>, params: ConfirmationParams) -> Result<UserObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -50,7 +50,7 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET), None))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn create_file_session(
         &self,
         ctx: &Context<'_>,
@@ -77,7 +77,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn create_folder(&self, ctx: &Context<'_>, params: FolderParams) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -88,7 +88,7 @@ impl MutationRoot {
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_FOLDER))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn create_polar_checkout_for_subscription(
         &self,
         ctx: &Context<'_>,
@@ -126,7 +126,7 @@ impl MutationRoot {
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_USER), Some(errors)))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn delete_file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -140,7 +140,7 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_DELETE_FILE_NODE), None))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn delete_session(&self, ctx: &Context<'_>) -> Result<bool> {
         let session = ctx.session();
         let l10n = ctx.l10n();
@@ -150,7 +150,7 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_DELETE_SESSION), None))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn empty_trash(&self, ctx: &Context<'_>) -> Result<bool> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -160,7 +160,7 @@ impl MutationRoot {
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_EMPTY_TRASH))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn move_file_node_to_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -177,7 +177,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn refresh_session(&self, ctx: &Context<'_>) -> Result<SessionObject<'_>> {
         let session = ctx.session();
         let l10n = ctx.l10n();
@@ -188,7 +188,7 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_REFRESH_SESSION), None))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn restore_file_node_from_trash(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -205,7 +205,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn restore_polar_subscription<'a>(&self, ctx: &'a Context<'a>) -> Result<UserObject<'a>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -216,7 +216,7 @@ impl MutationRoot {
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_RESTORE_POLAR_SUBSCRIPTION))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn send_email_confirmation(&self, ctx: &Context<'_>) -> Result<ConfirmationObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -241,7 +241,7 @@ impl MutationRoot {
             .map_err(|_| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_SEND_CONFIRMATION), None))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_email(
         &self,
         ctx: &Context<'_>,
@@ -261,7 +261,7 @@ impl MutationRoot {
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_EMAIL), Some(errors)))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_node(
         &self,
         ctx: &Context<'_>,
@@ -283,7 +283,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_node_name(&self, ctx: &Context<'_>, id: Uuid, name: String) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -300,7 +300,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_node_parent(
         &self,
         ctx: &Context<'_>,
@@ -333,7 +333,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_node_visibility(
         &self,
         ctx: &Context<'_>,
@@ -355,7 +355,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_content(&self, ctx: &Context<'_>, id: Uuid, file: Upload) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -375,7 +375,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_password(&self, ctx: &Context<'_>, params: UpdatePasswordParams) -> Result<UserObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -386,7 +386,7 @@ impl MutationRoot {
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_PASSWORD), Some(errors)))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_profile(&self, ctx: &Context<'_>, params: UpdateProfileParams) -> Result<UserObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -397,7 +397,7 @@ impl MutationRoot {
             .map_err(|errors| to_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_USER_PROFILE), Some(errors)))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_total_space<'a>(
         &self,
         ctx: &'a Context<'a>,
@@ -412,7 +412,7 @@ impl MutationRoot {
             .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_UPDATE_TOTAL_SPACE))
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn upload_avatar_image(&self, ctx: &Context<'_>, file: Option<Upload>) -> Result<UserObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();
@@ -436,7 +436,7 @@ impl MutationRoot {
             .or_mutation_error(&error_message)
     }
 
-    #[graphql(guard = "UserGuard")]
+    #[graphql(guard = "UserGuard::default()")]
     async fn upload_file(
         &self,
         ctx: &Context<'_>,

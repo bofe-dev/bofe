@@ -7,6 +7,7 @@ use crate::commands;
 use crate::enums::{CountryCode, LanguageCode};
 use crate::graphql::ByteSizeScalar;
 use crate::graphql::context::ContextExt;
+use crate::graphql::guards::UserGuard;
 use crate::models::User;
 use crate::types::Money;
 
@@ -24,10 +25,12 @@ impl UserObject<'_> {
         &self.0.username
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn email(&self) -> &str {
         &self.0.email
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn email_is_verified(&self) -> bool {
         self.0.email_is_verified()
     }
@@ -36,54 +39,67 @@ impl UserObject<'_> {
         self.0.initials()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn available_space(&self) -> Result<ByteSizeScalar> {
         Ok(self.0.available_space().await?.into())
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn total_space(&self) -> ByteSizeScalar {
         self.0.total_space().into()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn used_space(&self) -> Result<ByteSizeScalar> {
         Ok(self.0.used_space().await?.into())
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn free_quota(&self) -> ByteSizeScalar {
         self.0.free_quota().into()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn min_quota(&self) -> Result<ByteSizeScalar> {
         Ok(self.0.min_quota().await?.into())
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn max_quota(&self) -> ByteSizeScalar {
         self.0.max_quota().into()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn price_byte_hour(&self) -> Money {
         self.0.price_byte_hour()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_is_active(&self) -> bool {
         self.0.polar_subscription_is_active()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_is_cancelable(&self) -> Result<bool> {
         Ok(self.0.polar_subscription_is_cancelable().await?)
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_is_canceled(&self) -> bool {
         self.0.polar_subscription_is_canceled()
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_canceled_at(&self) -> Option<DateTime<Utc>> {
         self.0.polar_subscription_canceled_at
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_started_at(&self) -> Option<DateTime<Utc>> {
         self.0.polar_subscription_started_at
     }
 
+    #[graphql(guard = "UserGuard::new(Some(&self.0))")]
     async fn polar_subscription_ends_at(&self) -> Option<DateTime<Utc>> {
         self.0.polar_subscription_ends_at
     }
