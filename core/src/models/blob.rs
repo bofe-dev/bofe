@@ -7,12 +7,12 @@ use tokio::fs::File;
 use uuid::Uuid;
 
 use crate::commands;
-use crate::config::BLOB_CONFIG;
 use crate::enums::BlobFileType;
 
 #[derive(Deserialize, Serialize)]
 pub struct Blob<'a> {
     pub id: Uuid,
+    pub base_path: PathBuf,
     pub file_type: BlobFileType,
     pub size_bytes: i64,
     pub sha256_checksum: Cow<'a, str>,
@@ -21,7 +21,7 @@ pub struct Blob<'a> {
 
 impl Blob<'_> {
     pub(crate) fn path(&self) -> PathBuf {
-        BLOB_CONFIG.base_path.join(self.id.to_string())
+        self.base_path.join(self.id.to_string())
     }
 
     pub fn thumbnail_file_type(&self) -> BlobFileType {
@@ -38,7 +38,7 @@ impl Blob<'_> {
     }
 
     pub(crate) fn thumbnails_directory(&self) -> PathBuf {
-        BLOB_CONFIG.base_path.join(format!("thumbnails/{}/", self.id))
+        self.base_path.join(format!("thumbnails/{}/", self.id))
     }
 
     pub async fn open_file(&self) -> std::io::Result<File> {

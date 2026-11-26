@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::process::Command;
 
 use bytes::Bytes;
@@ -11,6 +12,7 @@ use resvg::tiny_skia::Pixmap;
 use resvg::usvg::{self, Transform};
 use sha2::{Digest, Sha256};
 use tokio::fs::File;
+use uucore::fsext::FsMeta;
 use uuid::Uuid;
 
 use crate::config::BLOB_CONFIG;
@@ -19,6 +21,33 @@ use crate::enums::BlobFileType;
 use crate::models::Blob;
 
 use super::redis_cache_store;
+
+fn get_available_blob_base_path(required_space: ByteSize) -> std::io::Result<PathBuf> {
+    BLOB_CONFIG
+        .base_paths()
+        .iter()
+        .filter_map(|base_path| {
+            if std::fs::create_dir_all(base_path).is_err() {
+                return None;
+            }
+
+            let Ok(statfs) = uucore::fsext::statfs(base_path.as_os_str()) else {
+                return None;
+            };
+
+            let available_space = ByteSize(statfs.f_bavail * statfs.block_size() as u64);
+
+            if available_space < required_space {
+                return None;
+            }
+
+            Some((base_path, available_space))
+        })
+        .max_by_key(|(_, byte_size)| *byte_size)
+        .map(|(base_path, _)| base_path)
+        .cloned()
+        .ok_or_else(|| std::io::Error::other("Could not get blob base path"))
+}
 
 pub(crate) async fn get_or_create_blob_thumbnail(blob: &Blob<'_>, width: u16, height: u16) -> anyhow::Result<File> {
     let thumbnail_path = blob.thumbnail_path(width, height);
@@ -218,14 +247,6 @@ pub(crate) async fn delete_blob(blob: &Blob<'_>) -> sqlx::Result<()> {
     Ok(())
 }
 
-fn get_blob_available_space() -> Result<ByteSize, String> {
-    let _ = std::fs::create_dir_all(BLOB_CONFIG.base_path.clone());
-
-    let stats = uucore::fsext::statfs(BLOB_CONFIG.base_path.as_os_str())?;
-
-    Ok(ByteSize(stats.f_bavail * stats.f_bsize as u64))
-}
-
 #[concurrent_cached(
     map_error = r##"|_| sqlx::Error::RowNotFound"##,
     ty = "AsyncRedisCache<Uuid, Blob<'_>>",
@@ -236,7 +257,7 @@ pub(crate) async fn get_blob_by_id<'a>(id: Uuid) -> sqlx::Result<Blob<'a>> {
 
     sqlx::query_as!(
         Blob,
-        r#"SELECT id, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
+        r#"SELECT id, base_path, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
         FROM blobs WHERE id = $1 LIMIT 1"#,
         id, // $1
     )
@@ -258,7 +279,7 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
 
     if let Ok(blob) = sqlx::query_as!(
         Blob,
-        r#"SELECT id, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
+        r#"SELECT id, base_path, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
         FROM blobs WHERE file_type = $1 AND size_bytes = $2 AND sha256_checksum = $3"#,
         file_type as _,  // $1
         size_bytes,      // $2
@@ -271,29 +292,28 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
     }
 
     let size = ByteSize(size_bytes as u64);
-    let available_space =
-        get_blob_available_space().map_err(|e| sqlx::Error::Io(std::io::Error::other(e.to_string())))?;
 
-    if size > BLOB_CONFIG.max_size || size > available_space {
+    if size > BLOB_CONFIG.max_size {
         return Err(sqlx::Error::Io(std::io::Error::other(
-            "File size exceeds maximum allowed size or insufficient storage",
+            "File size exceeds maximum allowed size".to_owned(),
         )));
     }
+
+    let base_path = get_available_blob_base_path(size).map_err(sqlx::Error::Io)?;
 
     let mut transaction = db_pool.begin().await?;
 
     let blob = sqlx::query_as!(
         Blob,
-        r#"INSERT INTO blobs (file_type, size_bytes, sha256_checksum, created_at) VALUES ($1, $2, $3, NOW())
-        RETURNING id, file_type AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at"#,
-        file_type as _,  // $1
-        size_bytes,      // $2
-        sha256_checksum, // $3
+        r#"INSERT INTO blobs (base_path, file_type, size_bytes, sha256_checksum) VALUES ($1, $2, $3, $4)
+        RETURNING id, base_path, file_type AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at"#,
+        &base_path.to_string_lossy(), // $1
+        file_type as _,               // $2
+        size_bytes,                   // $3
+        sha256_checksum,              // $4
     )
     .fetch_one(&mut *transaction)
     .await?;
-
-    std::fs::create_dir_all(&BLOB_CONFIG.base_path)?;
 
     std::fs::write(blob.path(), content)?;
 
@@ -309,14 +329,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn get_blob_available_space_returns_bytesize() {
-        let result = get_blob_available_space();
+    fn get_available_blob_base_path_with_available_space_returns_path() {
+        let result = get_available_blob_base_path(ByteSize(0));
 
         assert!(result.is_ok());
 
-        let available_space = result.unwrap();
+        let base_path = result.unwrap();
 
-        assert!(available_space >= ByteSize(0));
+        assert!(BLOB_CONFIG.base_paths().contains(&base_path));
+    }
+
+    #[test]
+    fn get_available_blob_base_path_with_insufficient_space_returns_err() {
+        let result = get_available_blob_base_path(ByteSize(u64::MAX));
+
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err().to_string(), "Could not get blob base path");
     }
 
     #[tokio::test]
