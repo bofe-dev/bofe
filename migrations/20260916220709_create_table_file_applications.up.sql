@@ -1,7 +1,7 @@
 CREATE TABLE file_applications (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     name citext NOT NULL,
-    url varchar NOT NULL,
+    url varchar(255) NOT NULL,
     accepted_files jsonb NOT NULL,
     can_create bool NOT NULL DEFAULT FALSE,
     can_update bool NOT NULL DEFAULT FALSE,

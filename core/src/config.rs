@@ -54,8 +54,14 @@ pub(crate) struct BillingConfig {
 pub(crate) struct BlobConfig {
     #[envconfig(from = "BLOB_MAX_SIZE", default = "100 MiB")]
     pub max_size: ByteSize,
-    #[envconfig(from = "BLOB_BASE_PATH", default = "./storage/blobs/")]
-    pub base_path: PathBuf,
+    #[envconfig(from = "BLOB_BASE_PATHS", default = "./storage/blobs/")]
+    base_paths: String,
+}
+
+impl BlobConfig {
+    pub fn base_paths(&self) -> Vec<PathBuf> {
+        self.base_paths.lines().map(|path| path.into()).collect()
+    }
 }
 
 #[derive(Envconfig)]
