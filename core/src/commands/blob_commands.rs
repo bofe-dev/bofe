@@ -22,16 +22,16 @@ use crate::models::Blob;
 
 use super::redis_cache_store;
 
-fn get_available_blob_base_path(required_space: ByteSize) -> std::io::Result<PathBuf> {
+fn get_available_blob_directory(required_space: ByteSize) -> std::io::Result<PathBuf> {
     BLOB_CONFIG
-        .base_paths()
+        .directories()
         .iter()
-        .filter_map(|base_path| {
-            if std::fs::create_dir_all(base_path).is_err() {
+        .filter_map(|directory| {
+            if std::fs::create_dir_all(directory).is_err() {
                 return None;
             }
 
-            let Ok(statfs) = uucore::fsext::statfs(base_path.as_os_str()) else {
+            let Ok(statfs) = uucore::fsext::statfs(directory.as_os_str()) else {
                 return None;
             };
 
@@ -41,12 +41,12 @@ fn get_available_blob_base_path(required_space: ByteSize) -> std::io::Result<Pat
                 return None;
             }
 
-            Some((base_path, available_space))
+            Some((directory, available_space))
         })
         .max_by_key(|(_, byte_size)| *byte_size)
-        .map(|(base_path, _)| base_path)
+        .map(|(directory, _)| directory)
         .cloned()
-        .ok_or_else(|| std::io::Error::other("Could not get blob base path"))
+        .ok_or_else(|| std::io::Error::other("Could not get blob directory"))
 }
 
 pub(crate) async fn get_or_create_blob_thumbnail(blob: &Blob<'_>, width: u16, height: u16) -> anyhow::Result<File> {
@@ -65,6 +65,8 @@ pub(crate) async fn get_or_create_blob_thumbnail(blob: &Blob<'_>, width: u16, he
             "Invalid thumbnail dimensions: width={width} height={height}"
         ));
     }
+
+    std::fs::create_dir_all(blob.thumbnails_directory())?;
 
     match blob.file_type {
         BlobFileType::ApplicationPdf => create_blob_document_thumbnail(blob, width, height),
@@ -143,7 +145,7 @@ fn create_blob_document_thumbnail(blob: &Blob, width: u16, height: u16) -> anyho
 }
 
 fn create_blob_image_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::Result<()> {
-    let mut image_decoder = ImageReader::open(blob.path())?.into_decoder()?;
+    let mut image_decoder = ImageReader::open(blob.path())?.with_guessed_format()?.into_decoder()?;
 
     let (img_width, img_height) = image_decoder.dimensions();
 
@@ -257,7 +259,7 @@ pub(crate) async fn get_blob_by_id<'a>(id: Uuid) -> sqlx::Result<Blob<'a>> {
 
     sqlx::query_as!(
         Blob,
-        r#"SELECT id, base_path, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
+        r#"SELECT id, directory, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
         FROM blobs WHERE id = $1 LIMIT 1"#,
         id, // $1
     )
@@ -279,7 +281,7 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
 
     if let Ok(blob) = sqlx::query_as!(
         Blob,
-        r#"SELECT id, base_path, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
+        r#"SELECT id, directory, file_type  AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at
         FROM blobs WHERE file_type = $1 AND size_bytes = $2 AND sha256_checksum = $3"#,
         file_type as _,  // $1
         size_bytes,      // $2
@@ -299,15 +301,15 @@ pub(crate) async fn get_or_insert_blob<'a>(content: &Bytes) -> sqlx::Result<Blob
         )));
     }
 
-    let base_path = get_available_blob_base_path(size).map_err(sqlx::Error::Io)?;
+    let directory = get_available_blob_directory(size).map_err(sqlx::Error::Io)?;
 
     let mut transaction = db_pool.begin().await?;
 
     let blob = sqlx::query_as!(
         Blob,
-        r#"INSERT INTO blobs (base_path, file_type, size_bytes, sha256_checksum) VALUES ($1, $2, $3, $4)
-        RETURNING id, base_path, file_type AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at"#,
-        &base_path.to_string_lossy(), // $1
+        r#"INSERT INTO blobs (directory, file_type, size_bytes, sha256_checksum) VALUES ($1, $2, $3, $4)
+        RETURNING id, directory, file_type AS "file_type!: BlobFileType", size_bytes, sha256_checksum, created_at"#,
+        &directory.to_string_lossy(), // $1
         file_type as _,               // $2
         size_bytes,                   // $3
         sha256_checksum,              // $4
@@ -329,22 +331,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn get_available_blob_base_path_with_available_space_returns_path() {
-        let result = get_available_blob_base_path(ByteSize(0));
+    fn get_available_blob_directory_with_available_space_returns_path() {
+        let result = get_available_blob_directory(ByteSize(0));
 
         assert!(result.is_ok());
 
-        let base_path = result.unwrap();
+        let directory = result.unwrap();
 
-        assert!(BLOB_CONFIG.base_paths().contains(&base_path));
+        assert!(BLOB_CONFIG.directories().contains(&directory));
     }
 
     #[test]
-    fn get_available_blob_base_path_with_insufficient_space_returns_err() {
-        let result = get_available_blob_base_path(ByteSize(u64::MAX));
+    fn get_available_blob_directory_with_insufficient_space_returns_err() {
+        let result = get_available_blob_directory(ByteSize(u64::MAX));
 
         assert!(result.is_err());
-        assert_eq!(result.unwrap_err().to_string(), "Could not get blob base path");
+        assert_eq!(result.unwrap_err().to_string(), "Could not get blob directory");
     }
 
     #[tokio::test]

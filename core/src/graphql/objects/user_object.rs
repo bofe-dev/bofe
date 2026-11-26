@@ -136,7 +136,12 @@ impl UserObject<'_> {
         self.0.country_code
     }
 
-    async fn file_nodes(&self, ctx: &Context<'_>, parent_id: Option<Uuid>) -> Result<Vec<FileNodeObject<'_>>> {
+    async fn file_nodes(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<Uuid>,
+        #[graphql(default = false)] skip_private: bool,
+    ) -> Result<Vec<FileNodeObject<'_>>> {
         let target_user = ctx.user_opt();
 
         let parent = if let Some(id) = parent_id {
@@ -150,7 +155,7 @@ impl UserObject<'_> {
             None
         };
 
-        Ok(commands::get_file_nodes(&self.0, parent, target_user)
+        Ok(commands::get_file_nodes(&self.0, parent, target_user, skip_private)
             .await?
             .into_iter()
             .map(FileNodeObject)

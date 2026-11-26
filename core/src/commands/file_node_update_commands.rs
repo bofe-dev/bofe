@@ -232,7 +232,7 @@ async fn update_file_node_children_visibility(file_node: &FileNode<'_>) -> sqlx:
     }
 
     let user = file_node.user().await?;
-    let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user)).await;
+    let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user), false).await;
 
     if let Ok(file_nodes) = child_file_nodes {
         futures::future::join_all(file_nodes.iter().map(|f| async {

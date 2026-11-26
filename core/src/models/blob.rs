@@ -12,7 +12,7 @@ use crate::enums::BlobFileType;
 #[derive(Deserialize, Serialize)]
 pub struct Blob<'a> {
     pub id: Uuid,
-    pub base_path: PathBuf,
+    pub directory: PathBuf,
     pub file_type: BlobFileType,
     pub size_bytes: i64,
     pub sha256_checksum: Cow<'a, str>,
@@ -21,7 +21,7 @@ pub struct Blob<'a> {
 
 impl Blob<'_> {
     pub(crate) fn path(&self) -> PathBuf {
-        self.base_path.join(self.id.to_string())
+        self.directory.join(self.id.to_string())
     }
 
     pub fn thumbnail_file_type(&self) -> BlobFileType {
@@ -38,7 +38,7 @@ impl Blob<'_> {
     }
 
     pub(crate) fn thumbnails_directory(&self) -> PathBuf {
-        self.base_path.join(format!("thumbnails/{}/", self.id))
+        self.directory.join(format!("thumbnails/{}/", self.id))
     }
 
     pub async fn open_file(&self) -> std::io::Result<File> {

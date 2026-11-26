@@ -42,7 +42,7 @@ impl QueryRoot {
             None
         };
 
-        Ok(commands::get_file_nodes(user, parent, Some(user))
+        Ok(commands::get_file_nodes(user, parent, Some(user), false)
             .await?
             .into_iter()
             .map(FileNodeObject)
