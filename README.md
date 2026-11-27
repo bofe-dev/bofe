@@ -101,7 +101,7 @@ cargo run --package bofe-workers
 | BILLING_MAX_QUOTA_BYTES       | Number  | 107374182400                                 |
 | BILLING_PRICE_BYTE_HOUR       | String  | 0.000000000000013 USD                        |
 | BLOB_MAX_SIZE_BYTES           | Number  | 104857600                                    |
-| BLOB_BASE_PATHS               | String  | ./storage/blobs/                             |
+| BLOB_DIRECTORIES              | String  | ./storage/blobs/                             |
 | CACHE_REDIS_URL               | String  | redis://127.0.0.1:6379/0                     |
 | CACHE_TTL_SECS                | Number  | 3600                                         |
 | CONFIRMATION_CODE_LENGTH      | Number  | 6                                            |

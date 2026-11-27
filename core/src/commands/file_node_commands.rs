@@ -15,7 +15,7 @@ pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<b
     let user = file_node.user().await?;
 
     if file_node.is_folder {
-        let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user)).await;
+        let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user), false).await;
 
         if let Ok(file_nodes) = child_file_nodes {
             futures::future::join_all(file_nodes.iter().map(|f| delete_file_node(f))).await;
@@ -84,6 +84,7 @@ pub(crate) async fn get_file_nodes<'a>(
     user: &User<'_>,
     parent: Option<&FileNode<'_>>,
     target_user: Option<&User<'_>>,
+    skip_private: bool,
 ) -> sqlx::Result<Vec<FileNode<'a>>> {
     if parent.is_some() && parent.map(|p| p.user_id) != Some(user.id) {
         return Err(sqlx::Error::InvalidArgument("parent".to_owned()));
@@ -110,11 +111,13 @@ pub(crate) async fn get_file_nodes<'a>(
         FROM file_nodes
         WHERE
             trashed_at IS NULL AND user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL))
-            AND CASE visibility WHEN 'public' THEN TRUE WHEN 'users' THEN $3::uuid IS NOT NULL ELSE user_id = $3 END
+            AND CASE visibility WHEN 'public' THEN TRUE WHEN 'users' THEN $3::uuid IS NOT NULL
+                ELSE user_id = $3 AND $4 IS FALSE END
         ORDER BY is_folder DESC, name ASC"#,
         user.id,        // $1
         parent_id,      // $2
         target_user_id, // $3
+        skip_private,   // $4
     )
     .fetch_all(db_pool)
     .await
@@ -291,7 +294,7 @@ mod tests {
         let user = parent.user().await.unwrap();
         insert_test_folder(Some(&user), Some(&parent)).await;
 
-        let result = get_file_nodes(&user, Some(&parent), Some(&user)).await;
+        let result = get_file_nodes(&user, Some(&parent), Some(&user), false).await;
 
         assert!(result.is_ok());
 
@@ -305,7 +308,7 @@ mod tests {
         let folder = insert_test_folder(None, None).await;
         let user = folder.user().await.unwrap();
 
-        let result = get_file_nodes(&user, None, Some(&user)).await;
+        let result = get_file_nodes(&user, None, Some(&user), false).await;
 
         assert!(result.is_ok());
 

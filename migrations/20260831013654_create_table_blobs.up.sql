@@ -14,7 +14,7 @@ CREATE TYPE blob_file_type AS ENUM (
 
 CREATE TABLE blobs (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
-    base_path varchar(255) NOT NULL,
+    directory varchar(255) NOT NULL,
     file_type blob_file_type NOT NULL,
     size_bytes bigint NOT NULL,
     sha256_checksum citext NOT NULL,
