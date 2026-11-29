@@ -9,10 +9,10 @@ env:
 
 jobs:
     check_rust:
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         services:
             postgres:
-                image: postgres:18-alpine
+                image: postgres:19-alpine
                 env:
                     POSTGRES_USER: bofe
                     POSTGRES_PASSWORD: bofe
@@ -34,7 +34,7 @@ jobs:
                   cargo clippy -p bofe-workers -- -D warnings
 
     check_sql:
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         steps:
             - uses: actions/checkout@v7
             - uses: quarylabs/install-sqruff-cli-action@main
