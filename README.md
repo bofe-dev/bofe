@@ -1,6 +1,6 @@
 <h1 align="center"><img height="36" src="https://about.bofe.app/icon.svg"/>&nbsp;<b>Bofe</b></h1>
 
-<p align="center">Cloud storage platform</p>
+<p align="center">Free and open-source cloud storage platform designed for privacy and user control.</p>
 
 <p align="center">
   <a href="https://github.com/bofe-dev/bofe/blob/main/LICENSE">
@@ -35,7 +35,7 @@
     /></a>
 </p>
 
-**Bofe** is a free and open-source cloud storage platform backend built with Rust. It provides a secure, self-hostable foundation for file storage and management with a modern GraphQL API.
+**Bofe** is a free and open-source cloud storage platform backend built with Rust. It provides a secure foundation for file storage and management with a modern GraphQL API.
 
 > [!NOTE]
 > This repository contains **only the backend** of the project.
