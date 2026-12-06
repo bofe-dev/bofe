@@ -1,12 +1,3 @@
-use chrono::{DateTime, Utc};
-use serde::Serialize;
-use sqlx::PgPool;
-use sqlx::postgres::PgPoolOptions;
-use tokio::sync::OnceCell;
-use tracing_subscriber::layer::SubscriberExt;
-use tracing_subscriber::util::SubscriberInitExt;
-use tracing_subscriber::{EnvFilter, Layer};
-
 mod config;
 mod constants;
 mod types;
@@ -21,8 +12,15 @@ pub mod jobs;
 pub mod locales;
 pub mod models;
 pub mod params;
+pub mod tracing;
 
-use crate::config::{DATABASE_CONFIG, POLAR_CONFIG};
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+use tokio::sync::OnceCell;
+
+use crate::config::DATABASE_CONFIG;
 use crate::jobs::JobsStorage;
 
 #[derive(Serialize)]
@@ -59,17 +57,4 @@ pub async fn jobs_storage<'a>() -> &'a JobsStorage {
     JOBS_STORAGE_CELL
         .get_or_init(|| async { JobsStorage::new().await })
         .await
-}
-
-pub fn start_tracing_subscriber() {
-    let env_filter = EnvFilter::from_default_env();
-    let fmt_layer = tracing_subscriber::fmt::layer().with_filter(env_filter);
-
-    tracing_subscriber::registry().with(fmt_layer).init();
-
-    tracing::info!("Tracing subscriber initialized.");
-}
-
-pub fn polar_webhook_secret() -> &'static str {
-    &POLAR_CONFIG.webhook_secret
 }

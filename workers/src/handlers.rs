@@ -10,12 +10,14 @@ use bofe_core::jobs::*;
 use crate::ip_geo::IpGeo;
 use crate::mailer::{self, admin_mailer};
 
+#[tracing::instrument(skip_all)]
 pub async fn notify_usage_billings(_tick: Tick) -> Result<(), BoxDynError> {
     commands::notify_usage_billings().await?;
 
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn new_confirmation(job: NewConfirmationJob) -> Result<(), BoxDynError> {
     let confirmation = commands::get_confirmation_by_id(job.confirmation_id).await?;
 
@@ -24,6 +26,7 @@ pub async fn new_confirmation(job: NewConfirmationJob) -> Result<(), BoxDynError
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn new_session(job: NewSessionJob) -> Result<(), BoxDynError> {
     let mut session = commands::get_session_by_id(job.session_id).await?;
     let ip_geo = IpGeo::new();
@@ -55,6 +58,7 @@ pub async fn new_session(job: NewSessionJob) -> Result<(), BoxDynError> {
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn new_user(job: NewUserJob) -> Result<(), BoxDynError> {
     let user = commands::get_user_by_id(job.user_id).await?;
 
@@ -65,6 +69,7 @@ pub async fn new_user(job: NewUserJob) -> Result<(), BoxDynError> {
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn new_password(job: NewPasswordJob) -> Result<(), BoxDynError> {
     let user = commands::get_user_by_id(job.user_id).await?;
 
@@ -73,6 +78,7 @@ pub async fn new_password(job: NewPasswordJob) -> Result<(), BoxDynError> {
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn password_changed(job: PasswordChangedJob) -> Result<(), BoxDynError> {
     let user = commands::get_user_by_id(job.user_id).await?;
 
@@ -81,6 +87,7 @@ pub async fn password_changed(job: PasswordChangedJob) -> Result<(), BoxDynError
     Ok(())
 }
 
+#[tracing::instrument(skip_all)]
 pub async fn usage_billing_changed(job: UsageBillingChangedJob) -> Result<(), BoxDynError> {
     let user = commands::get_user_by_id(job.user_id).await?;
 

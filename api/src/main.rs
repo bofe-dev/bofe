@@ -9,16 +9,14 @@ use async_graphql::extensions::apollo_persisted_queries::{ApolloPersistedQueries
 use async_graphql::extensions::{ApolloTracing, Logger};
 use axum::Router;
 use axum::http::Method;
-use axum::http::header::{
-    ACCEPT, ACCEPT_ENCODING, ACCEPT_LANGUAGE, AUTHORIZATION, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN,
-    REFERER, USER_AGENT,
-};
+use axum::http::header::*;
 use axum::routing::{get, post};
+use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer};
 use tokio::net::TcpListener;
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::trace::TraceLayer;
 
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
+use tower_http::trace::TraceLayer;
 
 use crate::config::API_CONFIG;
 use crate::constants::HEADER_X_APP_TOKEN;
@@ -26,7 +24,7 @@ use crate::handlers::*;
 
 #[tokio::main]
 async fn main() {
-    bofe_core::start_tracing_subscriber();
+    let _guard = bofe_core::tracing::start_tracing_subscriber("bofe-api");
 
     let mut graphql_schema_builder = GraphqlSchema::builder()
         .extension(ApolloPersistedQueries::new(LruCacheStorage::new(1024)))
@@ -73,6 +71,8 @@ async fn main() {
         )
         .with_state(graphql_schema)
         .layer(TraceLayer::new_for_http())
+        .layer(OtelAxumLayer::default())
+        .layer(OtelInResponseLayer)
         .layer(cors_layer)
         .layer(API_CONFIG.client_ip_source.clone().into_extension());
 
