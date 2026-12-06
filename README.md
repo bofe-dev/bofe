@@ -120,6 +120,7 @@ cargo run --package bofe-workers
 | MAILER_SMTP_USERNAME          | String  |                                                                      |
 | MAILER_SUPPORT_EMAIL_ADDRESS  | String  | support@localhost                                                    |
 | MONITOR_REDIS_URL             | String  | redis://127.0.0.1:6379/1                                             |
+| OTEL_OTLP_URL                 | String  |                                                                      |
 | POLAR_ACCESS_TOKEN            | String  |                                                                      |
 | POLAR_BASE_URL                | String  | https://sandbox-api.polar.sh/v1/                                     |
 | POLAR_PRICE_UNIT              | String  | 0.000001 USD                                                         |

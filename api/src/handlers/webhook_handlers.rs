@@ -9,6 +9,7 @@ use bofe_core::models::PolarSubscription;
 use crate::helpers::OrHttpError;
 
 #[allow(clippy::result_large_err)]
+#[tracing::instrument(skip_all)]
 pub async fn post_webhook_polar(headers: HeaderMap, body: Bytes) -> Result<impl IntoResponse> {
     let webhook_event = commands::handle_polar_webhook_event(&body, &headers)
         .await

@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use apalis::layers::WorkerBuilderExt;
+use apalis::layers::opentelemetry::OpenTelemetryMetricsLayer;
 use apalis::prelude::{Monitor, WorkerBuilder};
 use apalis_cron::CronScheduler;
 use apalis_cron::builder::schedule;
@@ -15,7 +16,7 @@ mod mailer;
 
 #[tokio::main]
 async fn main() {
-    bofe_core::start_tracing_subscriber();
+    let _guard = bofe_core::tracing::start_tracing_subscriber("bofe-workers");
 
     info!("Monitor starting");
 
@@ -29,6 +30,7 @@ async fn main() {
 
         WorkerBuilder::new(format!("notify-usage-billings-{index}"))
             .backend(CronScheduler::new(daily_schedule))
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::notify_usage_billings)
@@ -37,6 +39,7 @@ async fn main() {
     let new_confirmation_worker = |index| {
         WorkerBuilder::new(format!("new-confirmation-{index}"))
             .backend(jobs_storage.new_confirmation.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::new_confirmation)
@@ -45,6 +48,7 @@ async fn main() {
     let new_password_worker = |index| {
         WorkerBuilder::new(format!("new-password-{index}"))
             .backend(jobs_storage.new_password.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::new_password)
@@ -53,6 +57,7 @@ async fn main() {
     let new_session_worker = |index| {
         WorkerBuilder::new(format!("new-session-{index}"))
             .backend(jobs_storage.new_session.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::new_session)
@@ -61,6 +66,7 @@ async fn main() {
     let new_user_worker = |index| {
         WorkerBuilder::new(format!("new-user-{index}"))
             .backend(jobs_storage.new_user.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::new_user)
@@ -69,6 +75,7 @@ async fn main() {
     let password_changed_worker = |index| {
         WorkerBuilder::new(format!("password-changed-{index}"))
             .backend(jobs_storage.password_changed.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::password_changed)
@@ -77,6 +84,7 @@ async fn main() {
     let usage_billing_changed_worker = |index| {
         WorkerBuilder::new(format!("usage-billing-changed-{index}"))
             .backend(jobs_storage.usage_billing_changed.clone())
+            .layer(OpenTelemetryMetricsLayer::default())
             .enable_tracing()
             .concurrency(1)
             .build(handlers::usage_billing_changed)

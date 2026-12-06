@@ -22,7 +22,6 @@ pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
     LazyLock::new(|| DatabaseConfig::init_from_env().unwrap());
 pub(crate) static FILE_CONFIG: LazyLock<FileConfig> = LazyLock::new(|| FileConfig::init_from_env().unwrap());
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
-#[allow(dead_code)]
 pub(crate) static POLAR_CONFIG: LazyLock<PolarConfig> = LazyLock::new(|| PolarConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
 
@@ -122,7 +121,6 @@ pub(crate) struct MonitorConfig {
     pub redis_url: String,
 }
 
-#[allow(dead_code)]
 #[derive(Envconfig)]
 pub(crate) struct PolarConfig {
     #[envconfig(from = "POLAR_ACCESS_TOKEN")]
