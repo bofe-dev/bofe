@@ -17,6 +17,8 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+use crate::config::OTEL_CONFIG;
+
 pub use global::tracer;
 
 pub struct TracingGuard {
@@ -33,7 +35,6 @@ impl TracingGuard {
             ("tracer", self.tracer_provider.shutdown()),
         ] {
             if let Err(error) = result {
-                eprintln!("failed to shut down {signal}: {error}");
                 eprintln!("Could not shutdown OpenTelemetry {signal} provider: {error:?}");
             }
         }
@@ -93,30 +94,32 @@ pub fn start_tracing_subscriber(service_name: &'static str) -> TracingGuard {
     let mut meter_provider_builder = SdkMeterProvider::builder().with_resource(otel_resource.clone());
     let mut tracer_provider_builder = SdkTracerProvider::builder().with_resource(otel_resource);
 
-    match LogExporter::builder().with_http().build() {
-        Ok(log_exporter) => {
-            logger_provider_builder = logger_provider_builder.with_batch_exporter(log_exporter);
+    if OTEL_CONFIG.exporter_otlp_enable {
+        match LogExporter::builder().with_http().build() {
+            Ok(log_exporter) => {
+                logger_provider_builder = logger_provider_builder.with_batch_exporter(log_exporter);
+            }
+            Err(error) => {
+                eprintln!("Could not build OpenTelemetry log exporter: {error:?}");
+            }
         }
-        Err(error) => {
-            eprintln!("Could not build OpenTelemetry log exporter: {error:?}");
-        }
-    }
 
-    match MetricExporter::builder().with_http().build() {
-        Ok(metric_exporter) => {
-            meter_provider_builder = meter_provider_builder.with_periodic_exporter(metric_exporter);
+        match MetricExporter::builder().with_http().build() {
+            Ok(metric_exporter) => {
+                meter_provider_builder = meter_provider_builder.with_periodic_exporter(metric_exporter);
+            }
+            Err(error) => {
+                eprintln!("Could not build OpenTelemetry metric exporter: {error:?}");
+            }
         }
-        Err(error) => {
-            eprintln!("Could not build OpenTelemetry metric exporter: {error:?}");
-        }
-    }
 
-    match SpanExporter::builder().with_http().build() {
-        Ok(span_exporter) => {
-            tracer_provider_builder = tracer_provider_builder.with_batch_exporter(span_exporter);
-        }
-        Err(error) => {
-            eprintln!("Could not build OpenTelemetry span exporter: {error:?}");
+        match SpanExporter::builder().with_http().build() {
+            Ok(span_exporter) => {
+                tracer_provider_builder = tracer_provider_builder.with_batch_exporter(span_exporter);
+            }
+            Err(error) => {
+                eprintln!("Could not build OpenTelemetry span exporter: {error:?}");
+            }
         }
     }
 

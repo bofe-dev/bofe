@@ -22,6 +22,7 @@ pub(crate) static DATABASE_CONFIG: LazyLock<DatabaseConfig> =
     LazyLock::new(|| DatabaseConfig::init_from_env().unwrap());
 pub(crate) static FILE_CONFIG: LazyLock<FileConfig> = LazyLock::new(|| FileConfig::init_from_env().unwrap());
 pub(crate) static MONITOR_CONFIG: LazyLock<MonitorConfig> = LazyLock::new(|| MonitorConfig::init_from_env().unwrap());
+pub(crate) static OTEL_CONFIG: LazyLock<OtelConfig> = LazyLock::new(|| OtelConfig::init_from_env().unwrap());
 pub(crate) static POLAR_CONFIG: LazyLock<PolarConfig> = LazyLock::new(|| PolarConfig::init_from_env().unwrap());
 pub(crate) static SESSION_CONFIG: LazyLock<SessionConfig> = LazyLock::new(|| SessionConfig::init_from_env().unwrap());
 
@@ -119,6 +120,12 @@ impl FileConfig {
 pub(crate) struct MonitorConfig {
     #[envconfig(from = "MONITOR_REDIS_URL", default = "redis://127.0.0.1:6379/1")]
     pub redis_url: String,
+}
+
+#[derive(Envconfig)]
+pub(crate) struct OtelConfig {
+    #[envconfig(from = "OTEL_EXPORTER_OTLP_ENABLE", default = "false")]
+    pub exporter_otlp_enable: bool,
 }
 
 #[derive(Envconfig)]
