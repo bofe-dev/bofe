@@ -59,12 +59,8 @@ async fn main() -> anyhow::Result<()> {
     let nofify_usage_billings_worker = |index| {
         let daily_schedule = schedule().each().day().at("00:00").build();
 
-        worker_builder(
-            "notify-usage-billings-worker",
-            index,
-            CronScheduler::new(daily_schedule),
-        )
-        .build(handlers::notify_usage_billings)
+        worker_builder("notify-usage-billings", index, CronScheduler::new(daily_schedule))
+            .build(handlers::notify_usage_billings)
     };
 
     let new_confirmation_worker = |index| {
