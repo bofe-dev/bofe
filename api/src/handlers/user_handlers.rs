@@ -17,7 +17,6 @@ pub struct UserAvatarThumbnailQuery {
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_user_avatar_image(Path(id): Path<Uuid>) -> Result<impl IntoResponse> {
     let user = commands::get_user_by_id(id).await.or_not_found()?;
     let blob = user
@@ -42,7 +41,6 @@ pub async fn get_user_avatar_image(Path(id): Path<Uuid>) -> Result<impl IntoResp
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_user_avatar_image_thumbnail(
     Path(id): Path<Uuid>,
     Query(params): Query<UserAvatarThumbnailQuery>,

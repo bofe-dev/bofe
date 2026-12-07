@@ -21,7 +21,6 @@ struct WsInitialPayload {
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_graphql_ws(
     State(schema): State<GraphqlSchema>,
     protocol: GraphQLProtocol,
@@ -55,7 +54,6 @@ pub async fn get_graphql_ws(
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn post_graphql(
     req_headers: HeaderMap,
     ClientIp(client_ip): ClientIp,

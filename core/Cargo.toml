@@ -46,13 +46,18 @@ futures = "0.3.34"
 image = "0.25.10"
 jwt-simple = "0.15.1"
 opentelemetry = "0.33.1"
-opentelemetry-otlp = { version = "0.33.1", features = [
-    "grpc-tonic",
-    "gzip-tonic",
-    "tls-ring",
-    "tls-roots",
+opentelemetry-appender-tracing = "0.33.1"
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = [
+    "gzip-http",
+    "http-proto",
+    "internal-logs",
+    "logs",
+    "metrics",
+    "reqwest-blocking-client",
+    "reqwest-rustls",
+    "trace",
 ] }
-opentelemetry_sdk = { version = "0.33.1", features = [] }
+opentelemetry_sdk = "0.33.1"
 opentelemetry-semantic-conventions = "0.33.1"
 rand = "0.10.4"
 regex = "1.13.2"
@@ -74,7 +79,6 @@ standardwebhooks = "1.3.0"
 strum = { version = "0.28.0", features = ["derive"] }
 tokio.workspace = true
 tracing.workspace = true
-tracing-opentelemetry = "0.34.0"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 url.workspace = true
 uucore = { version = "0.13.0", features = ["fsext"] }

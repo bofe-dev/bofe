@@ -28,7 +28,6 @@ pub struct ThumbnailQuery {
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_file(
     resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
     file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
@@ -78,7 +77,6 @@ pub async fn get_file(
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_file_thumbnail(
     resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
     file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
@@ -144,7 +142,6 @@ pub async fn get_file_thumbnail(
 }
 
 #[allow(clippy::result_large_err)]
-#[tracing::instrument(skip_all)]
 pub async fn get_trashed_file_thumbnail(
     resources_opt: Option<Resources<(Application<'static>, Option<Session<'static>>)>>,
     file_resources_opt: Option<Resources<(FileApplication<'static>, Option<FileSession<'static>>)>>,
