@@ -1,93 +1,98 @@
+mod config;
+mod constants;
+mod handlers;
+mod ip_geo;
+mod layers;
+mod mailer;
+
+use std::any::Any;
 use std::time::Duration;
 
 use apalis::layers::WorkerBuilderExt;
+use apalis::layers::catch_panic::CatchPanicLayer;
+use apalis::layers::limit::ConcurrencyLimitLayer;
 use apalis::layers::opentelemetry::OpenTelemetryMetricsLayer;
-use apalis::prelude::{Monitor, WorkerBuilder};
+use apalis::layers::tracing::TraceLayer;
+use apalis::prelude::{Backend, Monitor, WorkerBuilder};
+use apalis_core::backend::BackendConfig;
+use apalis_core::error::AbortError;
+use apalis_core::layers::{Identity, Stack};
 use apalis_cron::CronScheduler;
 use apalis_cron::builder::schedule;
 use tokio::signal::unix::SignalKind;
 use tracing::info;
 
-mod config;
-mod constants;
-mod handlers;
-mod ip_geo;
-mod mailer;
+use crate::layers::ConsumerSpanLayer;
+
+type WorkerLayers = Stack<
+    ConcurrencyLimitLayer,
+    Stack<
+        CatchPanicLayer<fn(&Box<dyn Any + Send>) -> AbortError, AbortError>,
+        Stack<TraceLayer, Stack<OpenTelemetryMetricsLayer, Stack<ConsumerSpanLayer, Identity>>>,
+    >,
+>;
+
+fn worker_builder<NB, NJ>(name: &str, index: usize, backend: NB) -> WorkerBuilder<NJ, NB, WorkerLayers>
+where
+    NB: Backend + BackendConfig<Args = NJ>,
+{
+    WorkerBuilder::new(format!("{name}-{index}"))
+        .backend(backend)
+        .layer(ConsumerSpanLayer::new(name))
+        .layer(OpenTelemetryMetricsLayer::default())
+        .enable_tracing()
+        .catch_panic()
+        .concurrency(1)
+}
 
 #[tokio::main]
-async fn main() {
-    let _guard = bofe_core::tracing::start_tracing_subscriber("bofe-workers");
+async fn main() -> anyhow::Result<()> {
+    let tracing_guard = bofe_core::tracing::start_tracing_subscriber("bofe-workers");
 
-    info!("Monitor starting");
+    info!("Starting workers");
 
-    let mut sigint = tokio::signal::unix::signal(SignalKind::interrupt()).expect("Could not create sigint listener");
-    let mut sigterm = tokio::signal::unix::signal(SignalKind::terminate()).expect("Could not create sigterm listener");
+    let mut sigint = tokio::signal::unix::signal(SignalKind::interrupt())?;
+    let mut sigterm = tokio::signal::unix::signal(SignalKind::terminate())?;
 
     let jobs_storage = bofe_core::jobs_storage().await;
 
     let nofify_usage_billings_worker = |index| {
         let daily_schedule = schedule().each().day().at("00:00").build();
 
-        WorkerBuilder::new(format!("notify-usage-billings-{index}"))
-            .backend(CronScheduler::new(daily_schedule))
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
-            .build(handlers::notify_usage_billings)
+        worker_builder(
+            "notify-usage-billings-worker",
+            index,
+            CronScheduler::new(daily_schedule),
+        )
+        .build(handlers::notify_usage_billings)
     };
 
     let new_confirmation_worker = |index| {
-        WorkerBuilder::new(format!("new-confirmation-{index}"))
-            .backend(jobs_storage.new_confirmation.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
+        worker_builder("new-confirmation", index, jobs_storage.new_confirmation.clone())
             .build(handlers::new_confirmation)
     };
 
-    let new_password_worker = |index| {
-        WorkerBuilder::new(format!("new-password-{index}"))
-            .backend(jobs_storage.new_password.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
-            .build(handlers::new_password)
-    };
+    let new_password_worker =
+        |index| worker_builder("new-password", index, jobs_storage.new_password.clone()).build(handlers::new_password);
 
-    let new_session_worker = |index| {
-        WorkerBuilder::new(format!("new-session-{index}"))
-            .backend(jobs_storage.new_session.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
-            .build(handlers::new_session)
-    };
+    let new_session_worker =
+        |index| worker_builder("new-session", index, jobs_storage.new_session.clone()).build(handlers::new_session);
 
-    let new_user_worker = |index| {
-        WorkerBuilder::new(format!("new-user-{index}"))
-            .backend(jobs_storage.new_user.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
-            .build(handlers::new_user)
-    };
+    let new_user_worker =
+        |index| worker_builder("new-user", index, jobs_storage.new_user.clone()).build(handlers::new_user);
 
     let password_changed_worker = |index| {
-        WorkerBuilder::new(format!("password-changed-{index}"))
-            .backend(jobs_storage.password_changed.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
+        worker_builder("password-changed", index, jobs_storage.password_changed.clone())
             .build(handlers::password_changed)
     };
 
     let usage_billing_changed_worker = |index| {
-        WorkerBuilder::new(format!("usage-billing-changed-{index}"))
-            .backend(jobs_storage.usage_billing_changed.clone())
-            .layer(OpenTelemetryMetricsLayer::default())
-            .enable_tracing()
-            .concurrency(1)
-            .build(handlers::usage_billing_changed)
+        worker_builder(
+            "usage-billing-changed",
+            index,
+            jobs_storage.usage_billing_changed.clone(),
+        )
+        .build(handlers::usage_billing_changed)
     };
 
     Monitor::new()
@@ -100,19 +105,23 @@ async fn main() {
         .register(usage_billing_changed_worker)
         .shutdown_timeout(Duration::from_millis(10000))
         .run_with_signal(async {
-            info!("Monitor started");
+            info!("Workers started");
 
             tokio::select! {
+                _ = tokio::signal::ctrl_c() => info!("Received Ctrl+C"),
                 _ = sigint.recv() => info!("Received SIGINT."),
                 _ = sigterm.recv() => info!("Received SIGTERM."),
             };
 
-            info!("Monitor shutting down");
+            info!("Shutting down workers...");
 
             Ok(())
         })
-        .await
-        .expect("Monitor failed");
+        .await?;
 
-    info!("Monitor shutdown complete");
+    info!("Shutdown complete");
+
+    tracing_guard.shutdown();
+
+    Ok(())
 }

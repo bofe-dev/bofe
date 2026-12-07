@@ -11,20 +11,24 @@ use axum::Router;
 use axum::http::Method;
 use axum::http::header::*;
 use axum::routing::{get, post};
-use axum_tracing_opentelemetry::middleware::{OtelAxumLayer, OtelInResponseLayer};
+use opentelemetry_instrumentation_tower::http::server::LayerBuilder;
 use tokio::net::TcpListener;
+use tokio::signal::unix::SignalKind;
+use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::cors::{Any, CorsLayer};
 
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-use tower_http::trace::TraceLayer;
+use tracing::info;
 
 use crate::config::API_CONFIG;
 use crate::constants::HEADER_X_APP_TOKEN;
 use crate::handlers::*;
 
 #[tokio::main]
-async fn main() {
-    let _guard = bofe_core::tracing::start_tracing_subscriber("bofe-api");
+async fn main() -> anyhow::Result<()> {
+    let tracing_guard = bofe_core::tracing::start_tracing_subscriber("bofe-api");
+
+    info!("Starting API");
 
     let mut graphql_schema_builder = GraphqlSchema::builder()
         .extension(ApolloPersistedQueries::new(LruCacheStorage::new(1024)))
@@ -70,19 +74,37 @@ async fn main() {
             get(get_user_avatar_image_thumbnail),
         )
         .with_state(graphql_schema)
-        .layer(TraceLayer::new_for_http())
-        .layer(OtelAxumLayer::default())
-        .layer(OtelInResponseLayer)
+        .layer(CatchPanicLayer::new())
+        .layer(LayerBuilder::builder().with_metrics(false).build()?)
         .layer(cors_layer)
         .layer(API_CONFIG.client_ip_source.clone().into_extension());
 
     let api_address = &API_CONFIG.address;
 
-    let listener = TcpListener::bind(&api_address).await.unwrap();
+    let listener = TcpListener::bind(&api_address).await?;
 
-    tracing::info!("Listening on http://{api_address}");
+    info!("Listening on http://{api_address}");
+
+    let mut sigint = tokio::signal::unix::signal(SignalKind::interrupt())?;
+    let mut sigterm = tokio::signal::unix::signal(SignalKind::terminate())?;
 
     axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())
-        .await
-        .unwrap();
+        .with_graceful_shutdown(async move {
+            info!("API started");
+
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => info!("Received Ctrl+C"),
+                _ = sigint.recv() => info!("Received SIGINT."),
+                _ = sigterm.recv() => info!("Received SIGTERM."),
+            };
+
+            info!("Shutting down API...");
+        })
+        .await?;
+
+    info!("Shutdown complete");
+
+    tracing_guard.shutdown();
+
+    Ok(())
 }
