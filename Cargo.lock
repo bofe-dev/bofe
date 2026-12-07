@@ -743,7 +743,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-api"
-version = "0.0.0-alpha.26"
+version = "0.0.0-alpha.27"
 dependencies = [
  "anyhow",
  "async-graphql",
@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-cli"
-version = "0.0.0-alpha.26"
+version = "0.0.0-alpha.27"
 dependencies = [
  "bofe-core",
  "chrono",
@@ -777,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-core"
-version = "0.0.0-alpha.26"
+version = "0.0.0-alpha.27"
 dependencies = [
  "anyhow",
  "apalis",
@@ -826,7 +826,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-workers"
-version = "0.0.0-alpha.26"
+version = "0.0.0-alpha.27"
 dependencies = [
  "anyhow",
  "apalis",
