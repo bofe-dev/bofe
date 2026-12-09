@@ -60,6 +60,7 @@ pub(crate) async fn create_polar_checkout_for_subscription(
             state: None,
         },
         metadata: PolarSubscriptionMetadata { total_space },
+        require_billing_address: true,
         success_url: POLAR_CONFIG.success_url.clone(),
     })
     .await

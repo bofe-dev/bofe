@@ -25,6 +25,8 @@ where
     pub customer_billing_address: PolarCustomerBillingAddressParams,
     /// Key-value object allowing you to store additional information.
     pub metadata: M,
+    /// Whether to require the customer to fill their full billing address, instead of just the country. Customers in the US will always be required to fill their full address, regardless of this setting.
+    pub require_billing_address: bool,
     ///URL where the customer will be redirected after a successful payment.You can add the `checkout_id={CHECKOUT_ID}` query parameter to retrieve the checkout session id.
     pub success_url: Url,
 }
