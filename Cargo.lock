@@ -216,9 +216,9 @@ dependencies = [
 
 [[package]]
 name = "apalis-cron"
-version = "1.2.0"
+version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c15498ab22f868ba0d41818bd50d730a90187ef9bd35f46dd4ffe45d087beacb"
+checksum = "8d595004399c7e0e6baab041c43677a7c32a4410992c4d37b2d323b4b0cfdf9b"
 dependencies = [
  "apalis-core",
  "chrono",
