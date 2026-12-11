@@ -174,7 +174,7 @@ fn create_blob_image_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::
 async fn create_blob_image_svg_thumbnail(blob: &Blob<'_>, width: u16, height: u16) -> anyhow::Result<()> {
     let svg_data = blob.read_file().await?;
 
-    let tree = usvg::Tree::from_data(&svg_data, &usvg::Options::default())?;
+    let tree = usvg::Tree::from_data(&svg_data, &usvg::Options::default(), &usvg::Resolvers::default())?;
     let mut pixmap = Pixmap::new(width as u32, height as u32).expect("Could not create pixmap");
 
     resvg::render(

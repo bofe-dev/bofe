@@ -10,7 +10,7 @@ repository.workspace = true
 anyhow.workspace = true
 apalis = { workspace = true, features = ["opentelemetry"] }
 apalis-core = "1.3.0"
-apalis-cron = { version = "1.2.0", features = ["builder"] }
+apalis-cron = { version = "1.3.0", features = ["builder"] }
 envconfig.workspace = true
 lettre = { version = "0.11.25", default-features = false, features = [
     "builder",
