@@ -19,9 +19,21 @@ pub enum BlobFileType {
     #[sqlx(rename = "application/pdf")]
     #[strum(serialize = "application/pdf")]
     ApplicationPdf,
+    #[sqlx(rename = "image/apng")]
+    #[strum(serialize = "image/apng")]
+    ImageApng,
+    #[sqlx(rename = "image/avif")]
+    #[strum(serialize = "image/avif")]
+    ImageAvif,
+    #[sqlx(rename = "image/bmp")]
+    #[strum(serialize = "image/bmp")]
+    ImageBmp,
     #[sqlx(rename = "image/gif")]
     #[strum(serialize = "image/gif")]
     ImageGif,
+    #[sqlx(rename = "image/vnd.microsoft.icon")]
+    #[strum(serialize = "image/vnd.microsoft.icon")]
+    ImageIco,
     #[sqlx(rename = "image/jpeg")]
     #[strum(serialize = "image/jpeg")]
     ImageJpeg,
@@ -55,6 +67,8 @@ impl TryFrom<&Bytes> for BlobFileType {
         let file_format = FileFormat::from_bytes(value);
 
         match file_format {
+            FileFormat::AnimatedPortableNetworkGraphics => Ok(Self::ImageApng),
+            FileFormat::Av1ImageFileFormat => Ok(Self::ImageAvif),
             FileFormat::GraphicsInterchangeFormat => Ok(Self::ImageGif),
             FileFormat::JointPhotographicExpertsGroup => Ok(Self::ImageJpeg),
             FileFormat::Mpeg4Part14Video => Ok(Self::VideoMp4),
@@ -65,6 +79,8 @@ impl TryFrom<&Bytes> for BlobFileType {
             FileFormat::PlainText => Ok(Self::TextPlain),
             FileFormat::Webm => Ok(Self::VideoWebm),
             FileFormat::Webp => Ok(Self::ImageWebp),
+            FileFormat::WindowsBitmap => Ok(Self::ImageBmp),
+            FileFormat::WindowsIcon => Ok(Self::ImageIco),
             _ => Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 "Unsupported file format",
@@ -77,7 +93,11 @@ impl BlobFileType {
     pub fn extension(&self) -> &str {
         match self {
             Self::ApplicationPdf => "pdf",
+            Self::ImageApng => "apng",
+            Self::ImageAvif => "avif",
+            Self::ImageBmp => "bmp",
             Self::ImageGif => "gif",
+            Self::ImageIco => "ico",
             Self::ImageJpeg => "jpg",
             Self::ImagePng => "png",
             Self::ImageSvgXml => "svg",
@@ -90,13 +110,27 @@ impl BlobFileType {
     }
 
     pub fn is_raster_image(&self) -> bool {
-        [Self::ImageGif, Self::ImageJpeg, Self::ImagePng, Self::ImageWebp].contains(self)
+        [
+            Self::ImageApng,
+            Self::ImageAvif,
+            Self::ImageBmp,
+            Self::ImageGif,
+            Self::ImageIco,
+            Self::ImageJpeg,
+            Self::ImagePng,
+            Self::ImageWebp,
+        ]
+        .contains(self)
     }
 
     pub fn support_thumbnails(&self) -> bool {
         [
             Self::ApplicationPdf,
+            Self::ImageApng,
+            Self::ImageAvif,
+            Self::ImageBmp,
             Self::ImageGif,
+            Self::ImageIco,
             Self::ImageJpeg,
             Self::ImagePng,
             Self::ImageSvgXml,

@@ -26,7 +26,8 @@ impl Blob<'_> {
 
     pub fn thumbnail_file_type(&self) -> BlobFileType {
         match self.file_type {
-            BlobFileType::ImagePng | BlobFileType::ImageSvgXml => BlobFileType::ImagePng,
+            BlobFileType::ImageApng | BlobFileType::ImagePng | BlobFileType::ImageSvgXml => BlobFileType::ImagePng,
+            BlobFileType::ImageIco => BlobFileType::ImageIco,
             BlobFileType::ImageWebp => BlobFileType::ImageWebp,
             _ => BlobFileType::ImageJpeg,
         }
