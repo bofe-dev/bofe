@@ -44,26 +44,28 @@
 
 ## Features
 
-- [x] Upload files with progress tracking
-- [x] Create, rename, and delete folders
-- [x] Organize files in hierarchical folder structure
+- [x] File uploads through the GraphQL API
+- [x] Create, rename, and delete files and folders
+- [x] Organize files in a hierarchical folder structure
 - [ ] File metadata management
-- [x] Thumbnail generation for images, videos and PDF documents
+- [x] Change file and folder visibility
+- [x] Move items to trash, restore them, or delete them permanently
+- [x] Thumbnail generation for images, videos, and PDF documents
+- [x] Media processing for images, videos, and PDFs
+- [x] REST endpoints for file, thumbnail, and avatar retrieval
 - [x] User registration and authentication
 - [x] Session management with tokens
-- [x] File session tokens for temporary access
-- [x] Email confirmation system
-- [x] Password recovery
+- [ ] File session tokens for temporary access
+- [x] Email confirmation, password recovery, and account notifications
 - [x] Async GraphQL API with fine-grained access control
-- [x] REST-like file upload endpoints
-- [ ] WebSocket support for real-time updates
-- [ ] File application management for third-party integrations
+- [ ] WebSocket subscriptions for real-time updates
+- [ ] File applications for third-party integrations
+- [x] Usage-based billing with free and maximum quotas
+- [x] Polar subscriptions with checkout, cancel, and restore
 - [x] Background job processing queue
 - [x] Local filesystem storage with blob management
-- [x] File chunking for large uploads
-- [x] Automatic thumbnail generation
-- [x] Media processing (images, videos, PDFs)
 - [x] Redis-based caching
+- [ ] File chunking for large uploads
 
 ## Running
 
