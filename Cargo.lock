@@ -204,7 +204,7 @@ dependencies = [
  "futures-timer",
  "futures-util",
  "pin-project",
- "rand 0.10.4",
+ "rand 0.10.5",
  "serde",
  "thiserror",
  "tower-layer",
@@ -803,7 +803,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry-semantic-conventions",
  "opentelemetry_sdk",
- "rand 0.10.4",
+ "rand 0.10.5",
  "regex",
  "reqwest",
  "resvg",
@@ -1792,7 +1792,7 @@ dependencies = [
  "chrono",
  "deunicode",
  "either",
- "rand 0.10.4",
+ "rand 0.10.5",
  "url",
  "uuid",
 ]
@@ -2961,7 +2961,7 @@ dependencies = [
  "k256",
  "p256",
  "p384",
- "rand 0.10.4",
+ "rand 0.10.5",
  "serde",
  "serde_json",
  "superboring",
@@ -4163,7 +4163,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.3",
  "lru-slab",
- "rand 0.10.4",
+ "rand 0.10.5",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -4249,9 +4249,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.4"
+version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom 0.4.3",
@@ -5306,7 +5306,7 @@ dependencies = [
  "log",
  "md-5 0.11.0",
  "memchr",
- "rand 0.10.4",
+ "rand 0.10.5",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -5437,7 +5437,7 @@ dependencies = [
  "hmac-sha256",
  "hmac-sha512",
  "ml-dsa",
- "rand 0.10.4",
+ "rand 0.10.5",
  "rsa",
 ]
 
@@ -5941,7 +5941,7 @@ version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "947dde63b6d514cc5e044edad4e0ca7261afd1099d16c83d942cb2b2f348689c"
 dependencies = [
- "rand 0.10.4",
+ "rand 0.10.5",
  "serde",
  "uuid",
  "web-time",
