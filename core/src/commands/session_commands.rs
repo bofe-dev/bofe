@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
-use chrono::Utc;
+use time::OffsetDateTime;
 use uuid::Uuid;
 use validator::Validate;
 
@@ -126,7 +126,7 @@ pub(crate) async fn insert_session<'a>(
     let db_pool = crate::db_pool().await;
 
     let token = generate_session_token(user.id);
-    let expires_at = Utc::now() + SESSION_CONFIG.ttl();
+    let expires_at = OffsetDateTime::now_utc() + SESSION_CONFIG.ttl();
 
     let session = sqlx::query_as!(
         Session,
@@ -164,7 +164,7 @@ pub(crate) async fn refresh_session<'a>(session: &Session<'_>) -> sqlx::Result<S
     let db_pool = crate::db_pool().await;
 
     let token = generate_session_token(session.user_id);
-    let expires_at = Utc::now() + SESSION_CONFIG.ttl();
+    let expires_at = OffsetDateTime::now_utc() + SESSION_CONFIG.ttl();
 
     let session = sqlx::query_as!(
         Session,

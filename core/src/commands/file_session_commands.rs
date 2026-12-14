@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
-use chrono::Utc;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::config::FILE_CONFIG;
@@ -52,7 +52,7 @@ pub(crate) async fn insert_file_session<'a>(
     let db_pool = crate::db_pool().await;
 
     let token = generate_file_session_token(file_node.id);
-    let expires_at = Utc::now() + FILE_CONFIG.session_ttl();
+    let expires_at = OffsetDateTime::now_utc() + FILE_CONFIG.session_ttl();
 
     sqlx::query_as!(
         FileSession,

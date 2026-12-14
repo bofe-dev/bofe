@@ -2,11 +2,11 @@ use std::borrow::Cow;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use chrono::{DateTime, Utc};
 use jwt_simple::prelude::{A256KWKey, Claims, Duration, HS256Key, JWTClaims, MACLike};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
+use time::OffsetDateTime;
 use url::Url;
 use uuid::Uuid;
 
@@ -43,9 +43,9 @@ pub struct FileApplication<'a> {
     pub(crate) jwe_secret: Cow<'a, [u8]>,
     #[serde(skip_serializing)]
     pub(crate) jwt_secret: Cow<'a, [u8]>,
-    pub deprecated_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub deprecated_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl FileApplication<'_> {

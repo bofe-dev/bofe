@@ -1,9 +1,9 @@
-use chrono::{SecondsFormat, Utc};
+use time::Timestamp;
 
 fn main() {
-    let build_datetime = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let build_timestamp = Timestamp::now().as_nanoseconds();
 
-    println!("cargo:rustc-env=BUILD_DATETIME={build_datetime}");
+    println!("cargo:rustc-env=BUILD_TIMESTAMP={build_timestamp}");
 
     if cfg!(debug_assertions) {
         let database_url =

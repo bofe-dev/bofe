@@ -1,5 +1,5 @@
 use async_graphql::{Context, ID, Object, Result};
-use chrono::{DateTime, NaiveDate, Utc};
+use time::{Date, OffsetDateTime};
 use url::Url;
 use uuid::Uuid;
 
@@ -90,17 +90,17 @@ impl UserObject<'_> {
     }
 
     #[graphql(guard = "UserGuard::new(Some(&self.0))")]
-    async fn polar_subscription_canceled_at(&self) -> Option<DateTime<Utc>> {
+    async fn polar_subscription_canceled_at(&self) -> Option<OffsetDateTime> {
         self.0.polar_subscription_canceled_at
     }
 
     #[graphql(guard = "UserGuard::new(Some(&self.0))")]
-    async fn polar_subscription_started_at(&self) -> Option<DateTime<Utc>> {
+    async fn polar_subscription_started_at(&self) -> Option<OffsetDateTime> {
         self.0.polar_subscription_started_at
     }
 
     #[graphql(guard = "UserGuard::new(Some(&self.0))")]
-    async fn polar_subscription_ends_at(&self) -> Option<DateTime<Utc>> {
+    async fn polar_subscription_ends_at(&self) -> Option<OffsetDateTime> {
         self.0.polar_subscription_ends_at
     }
 
@@ -124,7 +124,7 @@ impl UserObject<'_> {
         &self.0.full_name
     }
 
-    async fn birthdate(&self) -> NaiveDate {
+    async fn birthdate(&self) -> Date {
         self.0.birthdate
     }
 
@@ -172,11 +172,11 @@ impl UserObject<'_> {
             .map(FileNodeObject)?)
     }
 
-    async fn created_at(&self) -> DateTime<Utc> {
+    async fn created_at(&self) -> OffsetDateTime {
         self.0.created_at
     }
 
-    async fn updated_at(&self) -> Option<DateTime<Utc>> {
+    async fn updated_at(&self) -> Option<OffsetDateTime> {
         self.0.updated_at
     }
 }

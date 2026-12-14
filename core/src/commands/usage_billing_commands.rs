@@ -1,5 +1,5 @@
 use bytesize::ByteSize;
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::config::{BILLING_CONFIG, POLAR_CONFIG};
 use crate::models::{UsageBilling, User};
@@ -19,7 +19,7 @@ pub async fn get_current_usage_billing(user: &User<'_>) -> sqlx::Result<UsageBil
     .await
 }
 
-pub async fn insert_usage_billing(user: &User<'_>, started_at: DateTime<Utc>) -> sqlx::Result<()> {
+pub async fn insert_usage_billing(user: &User<'_>, started_at: OffsetDateTime) -> sqlx::Result<()> {
     let billable_used_space: ByteSize = user.billable_used_space().await?;
     let current_usage_billing = get_current_usage_billing(user).await;
 
@@ -105,7 +105,7 @@ pub async fn notify_usage_billings() -> anyhow::Result<()> {
 }
 
 pub async fn set_notified_usage_billings(user: &User<'_>) -> sqlx::Result<()> {
-    let now = Utc::now();
+    let now = OffsetDateTime::now_utc();
     let db_pool = crate::db_pool().await;
 
     // Finish and bill the specific usage
@@ -142,7 +142,7 @@ mod tests {
     async fn insert_usage_billing_with_zero_billable_space_does_not_create_usage() {
         let user = insert_test_user(None).await;
 
-        insert_usage_billing(&user, Utc::now()).await.unwrap();
+        insert_usage_billing(&user, OffsetDateTime::now_utc()).await.unwrap();
 
         assert!(matches!(
             get_current_usage_billing(&user).await,

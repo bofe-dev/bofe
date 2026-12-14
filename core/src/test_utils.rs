@@ -1,14 +1,14 @@
 use std::net::IpAddr;
 
 use bytes::Bytes;
-use chrono::{DateTime, NaiveDate, Utc};
-use fake::faker::chrono::en::DateTimeBefore;
 use fake::faker::internet::en::{FreeEmail, IP, Password, Username};
 use fake::faker::name::en::Name;
+use fake::faker::time::en::DateTimeBefore;
 use fake::uuid::UUIDv4;
 use fake::{Dummy, Fake, Faker};
 use rand::seq::IteratorRandom;
 use strum::IntoEnumIterator;
+use time::{Date, OffsetDateTime};
 use url::Url;
 use uuid::Uuid;
 
@@ -17,8 +17,10 @@ use crate::enums::{BlobFileType, ConfirmationAction, CountryCode, FileNodeVisibi
 use crate::models::{Application, Blob, Confirmation, FileApplication, FileNode, Session, User};
 use crate::params::*;
 
-pub fn fake_birthdate() -> NaiveDate {
-    DateTimeBefore(Utc::now()).fake::<DateTime<Utc>>().date_naive()
+pub fn fake_birthdate() -> Date {
+    DateTimeBefore(OffsetDateTime::now_utc())
+        .fake::<OffsetDateTime>()
+        .date()
 }
 
 pub fn fake_confirmation_action() -> ConfirmationAction {

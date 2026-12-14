@@ -1,6 +1,6 @@
 use apalis_redis::RedisStorage;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use apalis::prelude::TaskSink;
@@ -89,7 +89,7 @@ impl JobsStorage {
             .clone()
             .push(UsageBillingChangedJob {
                 user_id: user.id,
-                started_at: Utc::now(),
+                started_at: OffsetDateTime::now_utc(),
             })
             .await
             .expect("Could not store job");
@@ -126,5 +126,6 @@ pub struct PasswordChangedJob {
 #[derive(Deserialize, Serialize)]
 pub struct UsageBillingChangedJob {
     pub user_id: Uuid,
-    pub started_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub started_at: OffsetDateTime,
 }

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use url::Url;
 use uuid::Uuid;
 
@@ -20,9 +20,9 @@ pub struct FileNode<'a> {
     pub visibility: FileNodeVisibility,
     pub is_file: bool,
     pub is_folder: bool,
-    pub trashed_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub trashed_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl FileNode<'_> {

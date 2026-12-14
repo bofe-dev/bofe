@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use bytesize::ByteSize;
-use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use time::{Date, OffsetDateTime};
 use url::Url;
 use uuid::Uuid;
 
@@ -18,23 +18,23 @@ pub struct User<'a> {
     pub id: Uuid,
     pub username: Cow<'a, str>,
     pub email: Cow<'a, str>,
-    pub email_verified_at: Option<DateTime<Utc>>,
+    pub email_verified_at: Option<OffsetDateTime>,
     #[serde(skip_serializing)]
     pub(crate) encrypted_password: Cow<'a, str>,
     pub full_name: Cow<'a, str>,
     pub display_name: Cow<'a, str>,
-    pub birthdate: NaiveDate,
+    pub birthdate: Date,
     pub language_code: LanguageCode,
     pub country_code: CountryCode,
     pub avatar_image_blob_id: Option<Uuid>,
     pub total_space_bytes: i64,
     pub free_quota_bytes: i64,
     pub polar_subscription_id: Option<Uuid>,
-    pub polar_subscription_canceled_at: Option<DateTime<Utc>>,
-    pub polar_subscription_started_at: Option<DateTime<Utc>>,
-    pub polar_subscription_ends_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub polar_subscription_canceled_at: Option<OffsetDateTime>,
+    pub polar_subscription_started_at: Option<OffsetDateTime>,
+    pub polar_subscription_ends_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl User<'_> {
@@ -124,7 +124,7 @@ impl User<'_> {
         self.polar_subscription_started_at.is_some()
             && self
                 .polar_subscription_ends_at
-                .map_or_else(|| true, |ends_at| ends_at > Utc::now())
+                .map_or_else(|| true, |ends_at| ends_at > OffsetDateTime::now_utc())
     }
 
     pub async fn polar_subscription_is_cancelable(&self) -> sqlx::Result<bool> {

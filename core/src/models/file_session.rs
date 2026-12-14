@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::commands;
@@ -17,9 +17,9 @@ pub struct FileSession<'a> {
     #[serde(skip_serializing)]
     pub(crate) token: Cow<'a, str>,
     pub ip_address: String,
-    pub expires_at: DateTime<Utc>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub expires_at: OffsetDateTime,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl FileSession<'_> {

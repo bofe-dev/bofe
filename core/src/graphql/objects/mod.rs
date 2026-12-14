@@ -6,7 +6,7 @@ mod session_object;
 mod user_object;
 
 use async_graphql::{ID, Object};
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::Info;
 use crate::models::Confirmation;
@@ -26,11 +26,11 @@ impl ConfirmationObject<'_> {
         self.0.id.into()
     }
 
-    async fn created_at(&self) -> DateTime<Utc> {
+    async fn created_at(&self) -> OffsetDateTime {
         self.0.created_at
     }
 
-    async fn updated_at(&self) -> Option<DateTime<Utc>> {
+    async fn updated_at(&self) -> Option<OffsetDateTime> {
         self.0.updated_at
     }
 }
@@ -39,11 +39,15 @@ pub struct InfoObject(pub Info);
 
 #[Object]
 impl InfoObject {
-    async fn built_at(&self) -> DateTime<Utc> {
+    async fn built_at(&self) -> OffsetDateTime {
         self.0.built_at
     }
 
     async fn version(&self) -> &str {
         &self.0.version
+    }
+
+    async fn environment(&self) -> &str {
+        &self.0.environment
     }
 }

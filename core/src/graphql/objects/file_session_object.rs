@@ -1,5 +1,5 @@
 use async_graphql::{ID, Object};
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::models::FileSession;
 
@@ -15,15 +15,15 @@ impl FileSessionObject<'_> {
         &self.0.token
     }
 
-    async fn expires_at(&self) -> DateTime<Utc> {
+    async fn expires_at(&self) -> OffsetDateTime {
         self.0.expires_at
     }
 
-    async fn created_at(&self) -> DateTime<Utc> {
+    async fn created_at(&self) -> OffsetDateTime {
         self.0.created_at
     }
 
-    async fn updated_at(&self) -> Option<DateTime<Utc>> {
+    async fn updated_at(&self) -> Option<OffsetDateTime> {
         self.0.updated_at
     }
 }
