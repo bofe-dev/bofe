@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 use std::path::PathBuf;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use tokio::fs::File;
 use uuid::Uuid;
 
@@ -16,7 +16,7 @@ pub struct Blob<'a> {
     pub file_type: BlobFileType,
     pub size_bytes: i64,
     pub sha256_checksum: Cow<'a, str>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
 impl Blob<'_> {

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::commands;
@@ -23,10 +23,10 @@ pub struct Session<'a> {
     pub country_code: Option<CountryCode>,
     pub region: Option<String>,
     pub city: Option<String>,
-    pub expires_at: DateTime<Utc>,
-    pub refreshed_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub expires_at: OffsetDateTime,
+    pub refreshed_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl Session<'_> {

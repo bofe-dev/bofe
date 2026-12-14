@@ -1,8 +1,8 @@
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
-use chrono::Utc;
 use jwt_simple::prelude::{A256KWKey, Clock, HS256Key, JWEToken, JWTClaims, NoCustomClaims, Token};
 use serde::de::DeserializeOwned;
+use time::OffsetDateTime;
 use uuid::Uuid;
 use validator::{Validate, ValidationErrors};
 
@@ -193,7 +193,7 @@ pub async fn update_application<'a>(
     let db_pool = crate::db_pool().await;
 
     let deprecated_at = if params.deprecate {
-        Some(application.deprecated_at.unwrap_or_else(Utc::now))
+        Some(application.deprecated_at.unwrap_or_else(OffsetDateTime::now_utc))
     } else {
         None
     };

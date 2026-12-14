@@ -1,7 +1,8 @@
 mod polar_params;
 
-use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use time::Date;
+use time::OffsetDateTime;
 use url::Url;
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
@@ -133,7 +134,7 @@ pub struct UpdateProfileParams {
     )]
     pub display_name: String,
     #[validate(custom(function = "validate_birthdate"))]
-    pub birthdate: NaiveDate,
+    pub birthdate: Date,
     pub language_code: LanguageCode,
     pub country_code: CountryCode,
 }
@@ -161,14 +162,14 @@ pub(crate) struct UserParams {
     )]
     pub full_name: String,
     #[validate(custom(function = "validate_birthdate"))]
-    pub birthdate: NaiveDate,
+    pub birthdate: Date,
     #[graphql(default_with = "LanguageCode::default()")]
     pub language_code: LanguageCode,
     pub country_code: CountryCode,
 }
 
-fn validate_birthdate(value: &NaiveDate) -> Result<(), ValidationError> {
-    if *value > Utc::now().date_naive() {
+fn validate_birthdate(value: &Date) -> Result<(), ValidationError> {
+    if value > &OffsetDateTime::now_utc().date() {
         return Err(ERROR_IS_INVALID.clone());
     }
 
@@ -212,7 +213,7 @@ mod tests {
         let params = UpdateProfileParams {
             full_name: "Test User".to_owned(),
             display_name: "Test".to_owned(),
-            birthdate: Utc::now().date_naive() + chrono::Days::new(1),
+            birthdate: OffsetDateTime::now_utc().date().next_day().unwrap(),
             language_code: LanguageCode::En,
             country_code: CountryCode::AR,
         };

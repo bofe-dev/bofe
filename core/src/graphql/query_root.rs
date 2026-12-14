@@ -2,7 +2,7 @@ use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
 use crate::graphql::objects::{FileApplicationObject, FileNodeObject, PolarCheckoutSessionObject};
-use crate::{Info, commands};
+use crate::{INFO, commands};
 
 use super::context::ContextExt;
 use super::guards::UserGuard;
@@ -16,7 +16,7 @@ impl QueryRoot {
     }
 
     async fn info(&self) -> InfoObject {
-        InfoObject(Info::default())
+        InfoObject(INFO.clone())
     }
 
     #[graphql(guard = "UserGuard::default()")]

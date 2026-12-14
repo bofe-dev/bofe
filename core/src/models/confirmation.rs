@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::commands;
@@ -14,8 +14,8 @@ pub struct Confirmation<'a> {
     pub action: ConfirmationAction,
     pub(crate) encrypted_code: Cow<'a, str>,
     pub pending_attempts: i16,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl Confirmation<'_> {

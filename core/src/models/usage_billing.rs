@@ -1,6 +1,6 @@
 use bytesize::ByteSize;
-use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
+use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::commands;
@@ -12,11 +12,11 @@ pub struct UsageBilling {
     pub id: Uuid,
     pub user_id: Uuid,
     pub size_bytes: i64,
-    pub started_at: DateTime<Utc>,
-    pub finished_at: Option<DateTime<Utc>>,
-    pub notified_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub started_at: OffsetDateTime,
+    pub finished_at: Option<OffsetDateTime>,
+    pub notified_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: Option<OffsetDateTime>,
 }
 
 impl UsageBilling {
@@ -28,8 +28,8 @@ impl UsageBilling {
         commands::get_user_by_id(self.user_id).await
     }
 
-    fn time_delta(&self) -> TimeDelta {
-        self.finished_at.unwrap_or(Utc::now()) - self.started_at
+    fn time_delta(&self) -> Duration {
+        self.finished_at.unwrap_or(OffsetDateTime::now_utc()) - self.started_at
     }
 
     fn num_hours(&self) -> f64 {
