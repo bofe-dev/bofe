@@ -844,9 +844,9 @@ dependencies = [
 
 [[package]]
 name = "boring"
-version = "5.5.1"
+version = "5.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a03220c5209cb3feb5cb0516b5fd9d121fc3a6d1b9ac07f13c2a9ca5d9df4e4"
+checksum = "093fe0c9f8d2f593cca339fe6cc5a86121bfad806c6430c0d07293f46af00141"
 dependencies = [
  "bitflags",
  "boring-sys",
@@ -857,9 +857,9 @@ dependencies = [
 
 [[package]]
 name = "boring-sys"
-version = "5.5.1"
+version = "5.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34694a68abe0d6600d51f0790e463cff05c18e8274992bdbd0839bbb5b86ec55"
+checksum = "c3be6e18ffdb4eb2bed4ecafb8cea7bdce3eae02350814035ba62c560ddb959f"
 dependencies = [
  "bindgen",
  "cmake",
@@ -2936,9 +2936,9 @@ dependencies = [
 
 [[package]]
 name = "jwt-simple"
-version = "0.15.1"
+version = "0.15.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "688666fde299ffa62575a902aec79d847140a879d253a12b154d610ea49aadb6"
+checksum = "f10b743a168b949e88481a16986eadbba521cdb165e93b8e389264bdff10db9b"
 dependencies = [
  "anyhow",
  "blake2b_simd",
@@ -5417,9 +5417,9 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "superboring"
-version = "0.1.18"
+version = "0.1.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "180c01a1d6c13ab0576bcd041ebfe0b66c455fa605de35909f3cee3f5bbf730f"
+checksum = "21c28a6df7d4b3f2892979d30e5f97b95b7443bb36d3397447d6ed5d9785249b"
 dependencies = [
  "aes-gcm",
  "aes-keywrap",
