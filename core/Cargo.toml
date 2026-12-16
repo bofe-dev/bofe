@@ -2,50 +2,58 @@
 name = "bofe-core"
 version.workspace = true
 edition.workspace = true
-authors.workspace = true
 homepage.workspace = true
 repository.workspace = true
-
-[build-dependencies]
-time.workspace = true
 
 [dependencies]
 anyhow.workspace = true
 apalis.workspace = true
 apalis-redis = "1.3.0"
 argon2 = "0.6.0"
-async-graphql = { workspace = true, features = [
+async-graphql = {
+  workspace = true,
+  features = [
     "dynamic-schema",
     "time",
     "url",
     "uuid",
-] }
+  ]
+}
 base64 = "0.23.1"
 bytes = "1.12.2"
-bytesize = { version = "2.7.0", features = ["serde"] }
-cached = { version = "4.2.0", features = [
+bytesize = { version = "2.9.0", features = ["serde"] }
+cached = {
+  version = "4.2.0",
+  features = [
     "async",
     "redis_store",
     "redis_tokio",
-] }
+  ]
+}
 convert_case = "0.12.0"
 envconfig.workspace = true
-file-format = { version = "0.29.0", features = [
+file-format = {
+  version = "0.29.0",
+  features = [
     "reader-ebml",
     "reader-mp4",
     "reader-pdf",
     "reader-txt",
     "reader-xml",
     "reader-zip",
-] }
+  ]
+}
 fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
 futures = "0.3.34"
 image = "0.25.10"
-jwt-simple = "0.15.1"
+jwt-simple = "0.15.3"
 opentelemetry = "0.33.1"
 opentelemetry-appender-tracing = "0.33.1"
-opentelemetry-otlp = { version = "0.33.1", default-features = false, features = [
+opentelemetry-otlp = {
+  version = "0.33.1",
+  default-features = false,
+  features = [
     "gzip-http",
     "http-proto",
     "internal-logs",
@@ -54,7 +62,8 @@ opentelemetry-otlp = { version = "0.33.1", default-features = false, features = 
     "reqwest-blocking-client",
     "reqwest-rustls",
     "trace",
-] }
+  ]
+}
 opentelemetry_sdk = "0.33.1"
 opentelemetry-semantic-conventions = "0.33.1"
 rand = "0.10.5"
@@ -66,13 +75,16 @@ serde.workspace = true
 serde_json.workspace = true
 serde_qs = "1.1.3"
 sha2 = "0.11.3"
-sqlx = { version = "0.9.1", features = [
+sqlx = {
+  version = "0.9.1",
+  features = [
     "postgres",
     "runtime-tokio",
     "time",
     "tls-rustls",
     "uuid",
-] }
+  ]
+}
 standardwebhooks = "1.4.2"
 strum = { version = "0.28.0", features = ["derive"] }
 time.workspace = true
@@ -86,3 +98,6 @@ validator = { version = "0.21.0", features = ["derive"] }
 
 [dev-dependencies]
 fake = { version = "5.1.0", features = ["time", "url", "uuid"] }
+
+[build-dependencies]
+time.workspace = true
