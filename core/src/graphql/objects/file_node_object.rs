@@ -27,6 +27,14 @@ impl FileNodeObject<'_> {
         &self.0.name
     }
 
+    async fn name_without_extension(&self) -> Result<&str> {
+        Ok(self.0.name_without_extension().await?)
+    }
+
+    async fn extension(&self) -> Result<Option<String>> {
+        Ok(self.0.extension().await?)
+    }
+
     async fn url(&self) -> Result<Option<Url>> {
         Ok(self.0.url().await?)
     }
