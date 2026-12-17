@@ -174,6 +174,7 @@ pub async fn update_file_node_parent<'a>(
     .await?;
 
     delete_file_node_cache(file_node).await;
+    delete_file_node_cache(&updated_file_node).await;
 
     if updated_file_node.visibility != file_node.visibility {
         let _ = update_file_node_children_visibility(&updated_file_node).await;
@@ -232,7 +233,7 @@ async fn update_file_node_children_visibility(file_node: &FileNode<'_>) -> sqlx:
     }
 
     let user = file_node.user().await?;
-    let child_file_nodes = get_file_nodes(&user, Some(file_node), Some(&user), false).await;
+    let child_file_nodes = get_file_nodes(&user, Some(file_node)).await;
 
     if let Ok(file_nodes) = child_file_nodes {
         futures::future::join_all(file_nodes.iter().map(|f| async {
@@ -286,7 +287,10 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
 
 #[cfg(test)]
 mod tests {
-    use crate::test_utils::{fake_file_node_visibility, fake_name, insert_test_file, insert_test_folder};
+    use crate::commands::insert_file;
+    use crate::test_utils::{
+        fake_file_node_visibility, fake_name, insert_test_blob, insert_test_file, insert_test_folder,
+    };
 
     use super::*;
 
@@ -401,5 +405,66 @@ mod tests {
 
         assert_eq!(updated_file_node.id, file_node.id);
         assert_eq!(updated_file_node.visibility, visibility);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_parent_invalidates_old_and_new_parent_file_nodes_caches() {
+        let parent = insert_test_folder(None, None).await;
+        let user = parent.user().await.unwrap();
+        let new_parent = insert_test_folder(Some(&user), None).await;
+        let blob = insert_test_blob().await;
+        let file = insert_file(&user, Some(parent.id), &blob, &fake_name()).await.unwrap();
+
+        assert!(
+            get_file_nodes(&user, Some(&parent))
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == file.id)
+        );
+        assert!(get_file_nodes(&user, Some(&new_parent)).await.unwrap().is_empty());
+
+        update_file_node_parent(&file, Some(&new_parent)).await.unwrap();
+
+        assert!(
+            !get_file_nodes(&user, Some(&parent))
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == file.id)
+        );
+        assert!(
+            get_file_nodes(&user, Some(&new_parent))
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == file.id)
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_parent_to_root_invalidates_root_file_nodes_cache() {
+        let parent = insert_test_folder(None, None).await;
+        let user = parent.user().await.unwrap();
+        let blob = insert_test_blob().await;
+        let file = insert_file(&user, Some(parent.id), &blob, &fake_name()).await.unwrap();
+
+        assert!(
+            !get_file_nodes(&user, None)
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == file.id)
+        );
+
+        update_file_node_parent(&file, None).await.unwrap();
+
+        assert!(
+            get_file_nodes(&user, None)
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == file.id)
+        );
     }
 }

@@ -5,7 +5,30 @@ use crate::constants::CACHE_PREFIX_FILE_NODE_IS_TRASHED;
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{delete_file_node, delete_file_node_cache, redis_cache_store, suggest_file_node_name};
+use super::{delete_file_node, delete_file_node_cache, get_file_nodes, redis_cache_store, suggest_file_node_name};
+
+async fn delete_file_node_children_cache<'a>(file_node: &'a FileNode<'a>) {
+    Box::pin(async move {
+        if !file_node.is_folder {
+            return;
+        }
+
+        let Ok(user) = file_node.user().await else {
+            return;
+        };
+
+        let Ok(child_file_nodes) = get_file_nodes(&user, Some(file_node)).await else {
+            return;
+        };
+
+        futures::future::join_all(child_file_nodes.iter().map(|child| async move {
+            delete_file_node_cache(child).await;
+            delete_file_node_children_cache(child).await;
+        }))
+        .await;
+    })
+    .await;
+}
 
 pub async fn empty_trash(user: &User<'_>) -> sqlx::Result<bool> {
     let trashed_file_nodes = get_trashed_file_nodes(user).await?;
@@ -138,6 +161,7 @@ pub async fn move_file_node_to_trash<'a>(file_node: &FileNode<'_>) -> sqlx::Resu
     .await?;
 
     delete_file_node_cache(file_node).await;
+    delete_file_node_children_cache(file_node).await;
 
     Ok(trashed_file_node)
 }
@@ -176,13 +200,15 @@ pub async fn restore_file_node_from_trash<'a>(file_node: &FileNode<'_>) -> sqlx:
     .await?;
 
     delete_file_node_cache(file_node).await;
+    delete_file_node_children_cache(file_node).await;
 
     Ok(restored_file_node)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::test_utils::{fake_uuid, insert_test_file, insert_test_folder};
+    use crate::commands::{get_file_by_id, insert_file};
+    use crate::test_utils::{fake_name, fake_uuid, insert_test_blob, insert_test_file, insert_test_folder};
 
     use super::*;
 
@@ -294,5 +320,79 @@ mod tests {
         let result = restore_file_node_from_trash(&trashed_file_node).await;
 
         assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn move_file_node_to_trash_invalidates_parent_file_nodes_cache() {
+        let folder = insert_test_folder(None, None).await;
+        let user = folder.user().await.unwrap();
+
+        assert!(
+            get_file_nodes(&user, None)
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == folder.id)
+        );
+
+        move_file_node_to_trash(&folder).await.unwrap();
+
+        assert!(
+            !get_file_nodes(&user, None)
+                .await
+                .unwrap()
+                .iter()
+                .any(|f| f.id == folder.id)
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn move_file_node_to_trash_invalidates_descendant_file_node_caches() {
+        let folder = insert_test_folder(None, None).await;
+        let user = folder.user().await.unwrap();
+        let blob = insert_test_blob().await;
+        let file = insert_file(&user, Some(folder.id), &blob, &fake_name()).await.unwrap();
+
+        assert!(get_file_by_id(file.id).await.is_ok());
+        assert!(!file_node_is_trashed(&file).await.unwrap());
+
+        move_file_node_to_trash(&folder).await.unwrap();
+
+        assert!(get_file_by_id(file.id).await.is_err());
+        assert!(file_node_is_trashed(&file).await.unwrap());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn move_file_node_to_trash_invalidates_nested_descendant_file_node_caches() {
+        let folder = insert_test_folder(None, None).await;
+        let user = folder.user().await.unwrap();
+        let child_folder = insert_test_folder(Some(&user), Some(&folder)).await;
+        let blob = insert_test_blob().await;
+        let file = insert_file(&user, Some(child_folder.id), &blob, &fake_name())
+            .await
+            .unwrap();
+
+        assert!(get_file_by_id(file.id).await.is_ok());
+
+        move_file_node_to_trash(&folder).await.unwrap();
+
+        assert!(get_file_by_id(file.id).await.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn restore_file_node_from_trash_invalidates_descendant_file_node_caches() {
+        let folder = insert_test_folder(None, None).await;
+        let user = folder.user().await.unwrap();
+        let blob = insert_test_blob().await;
+        let file = insert_file(&user, Some(folder.id), &blob, &fake_name()).await.unwrap();
+
+        let trashed_folder = move_file_node_to_trash(&folder).await.unwrap();
+
+        assert!(file_node_is_trashed(&file).await.unwrap());
+
+        restore_file_node_from_trash(&trashed_folder).await.unwrap();
+
+        assert!(!file_node_is_trashed(&file).await.unwrap());
+        assert!(get_file_by_id(file.id).await.is_ok());
     }
 }

@@ -46,6 +46,7 @@ pub const CACHE_PREFIX_FILE_NODE_IS_TRASHED: &str = "file_node_is_trashed";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
 pub const CACHE_PREFIX_GET_FILE_APPLICATION_BY_ID: &str = "get_file_application_by_id";
 pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
+pub const CACHE_PREFIX_GET_FILE_NODES: &str = "get_file_nodes";
 pub const CACHE_PREFIX_GET_FILE_NODE_BY_ID: &str = "get_file_node_by_id";
 pub const CACHE_PREFIX_GET_FILE_SESSION_BY_TOKEN: &str = "get_file_session_by_token";
 pub const CACHE_PREFIX_GET_SESSION_BY_ID: &str = "get_session_by_id";
