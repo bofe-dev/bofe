@@ -161,6 +161,10 @@ pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {
         .expect("Could not insert file")
 }
 
+pub async fn insert_test_files<'a>(user: Option<&User<'_>>, count: usize) -> Vec<FileNode<'a>> {
+    futures::future::join_all((0..count).map(|_| insert_test_file(user))).await
+}
+
 pub async fn insert_test_folder<'a>(user: Option<&User<'_>>, parent: Option<&FileNode<'_>>) -> FileNode<'a> {
     let (user, parent_id, visibility) = if let Some(user) = user
         && let Some(parent) = parent
@@ -186,6 +190,14 @@ pub async fn insert_test_folder<'a>(user: Option<&User<'_>>, parent: Option<&Fil
     )
     .await
     .expect("Could not insert folder")
+}
+
+pub async fn insert_test_folders<'a>(
+    user: Option<&User<'_>>,
+    parent: Option<&FileNode<'_>>,
+    count: usize,
+) -> Vec<FileNode<'a>> {
+    futures::future::join_all((0..count).map(|_| insert_test_folder(user, parent))).await
 }
 
 pub async fn insert_test_session<'a>() -> Session<'a> {

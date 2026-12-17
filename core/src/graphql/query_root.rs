@@ -66,6 +66,17 @@ impl QueryRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn search_file_nodes(&self, ctx: &Context<'_>, query: String) -> Result<Vec<FileNodeObject<'_>>> {
+        let user = ctx.user();
+
+        Ok(commands::get_file_nodes_search(user, &query)
+            .await?
+            .into_iter()
+            .map(FileNodeObject)
+            .collect())
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn trashed_file_nodes(&self, ctx: &Context<'_>) -> Result<Vec<FileNodeObject<'_>>> {
         let user = ctx.user();
 
