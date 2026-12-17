@@ -155,11 +155,13 @@ impl UserObject<'_> {
             None
         };
 
-        Ok(commands::get_file_nodes(&self.0, parent, target_user, skip_private)
-            .await?
-            .into_iter()
-            .map(FileNodeObject)
-            .collect())
+        Ok(
+            commands::get_file_nodes_for_target_user(&self.0, parent, target_user, skip_private)
+                .await?
+                .into_iter()
+                .map(FileNodeObject)
+                .collect(),
+        )
     }
 
     async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {

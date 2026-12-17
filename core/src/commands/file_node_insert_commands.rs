@@ -7,8 +7,8 @@ use crate::models::{Blob, FileNode, User};
 use crate::params::FolderParams;
 
 use super::{
-    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_user_space_cache, get_folder_by_user_and_id,
-    suggest_file_node_name,
+    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, delete_user_space_cache,
+    get_folder_by_user_and_id, suggest_file_node_name,
 };
 
 async fn insert_file_node<'a>(
@@ -55,6 +55,7 @@ async fn insert_file_node<'a>(
     .await
     .or_validation_errors()?;
 
+    delete_file_node_cache(&file_node).await;
     delete_user_space_cache(user).await;
 
     if file_node.is_file {
@@ -107,6 +108,7 @@ pub async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> Validat
 
 #[cfg(test)]
 mod tests {
+    use crate::commands::get_file_nodes;
     use crate::test_utils::*;
 
     use super::*;
@@ -227,5 +229,36 @@ mod tests {
         .await;
 
         assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn insert_file_invalidates_parent_file_nodes_cache() {
+        let parent = insert_test_folder(None, None).await;
+        let user = parent.user().await.unwrap();
+        let blob = insert_test_blob().await;
+
+        assert!(get_file_nodes(&user, Some(&parent)).await.unwrap().is_empty());
+
+        let file = insert_file(&user, Some(parent.id), &blob, &fake_name()).await.unwrap();
+
+        let file_nodes = get_file_nodes(&user, Some(&parent)).await.unwrap();
+
+        assert_eq!(file_nodes.len(), 1);
+        assert_eq!(file_nodes[0].id, file.id);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn insert_file_without_parent_invalidates_root_file_nodes_cache() {
+        let user = insert_test_user(None).await;
+        let blob = insert_test_blob().await;
+
+        assert!(get_file_nodes(&user, None).await.unwrap().is_empty());
+
+        let file = insert_file(&user, None, &blob, &fake_name()).await.unwrap();
+
+        let file_nodes = get_file_nodes(&user, None).await.unwrap();
+
+        assert_eq!(file_nodes.len(), 1);
+        assert_eq!(file_nodes[0].id, file.id);
     }
 }
