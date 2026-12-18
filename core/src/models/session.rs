@@ -14,10 +14,7 @@ pub struct Session<'a> {
     pub id: Uuid,
     pub application_id: Uuid,
     pub user_id: Uuid,
-    #[serde(skip_serializing)]
     pub(crate) token: Cow<'a, str>,
-    #[allow(dead_code)]
-    #[serde(skip_serializing)]
     pub(crate) previous_token: Option<String>,
     pub ip_address: Cow<'a, str>,
     pub country_code: Option<CountryCode>,

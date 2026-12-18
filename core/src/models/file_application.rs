@@ -39,9 +39,7 @@ pub struct FileApplication<'a> {
     pub accepted_files: FileApplicationAcceptedFiles<'a>,
     pub can_create: bool,
     pub can_update: bool,
-    #[serde(skip_serializing)]
     pub(crate) jwe_secret: Cow<'a, [u8]>,
-    #[serde(skip_serializing)]
     pub(crate) jwt_secret: Cow<'a, [u8]>,
     pub deprecated_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,

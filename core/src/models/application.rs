@@ -14,9 +14,7 @@ use crate::config::APPLICATION_CONFIG;
 pub struct Application<'a> {
     pub id: Uuid,
     pub name: Cow<'a, str>,
-    #[serde(skip_serializing)]
     pub(crate) jwe_secret: Cow<'a, [u8]>,
-    #[serde(skip_serializing)]
     pub(crate) jwt_secret: Cow<'a, [u8]>,
     pub deprecated_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
