@@ -14,7 +14,6 @@ pub struct FileSession<'a> {
     pub file_application_id: Uuid,
     pub session_id: Uuid,
     pub file_node_id: Uuid,
-    #[serde(skip_serializing)]
     pub(crate) token: Cow<'a, str>,
     pub ip_address: String,
     pub expires_at: OffsetDateTime,

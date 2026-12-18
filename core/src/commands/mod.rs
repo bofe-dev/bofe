@@ -170,7 +170,7 @@ where
     K: Display + Send + Sync,
     V: DeserializeOwned + Send + Serialize,
 {
-    AsyncRedisCache::builder(format!("{prefix}:"))
+    AsyncRedisCache::builder(prefix)
         .ttl(CACHE_CONFIG.ttl())
         .connection_string(&CACHE_CONFIG.redis_url)
         .refresh_on_hit(true)

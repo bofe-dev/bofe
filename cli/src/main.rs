@@ -2,7 +2,7 @@ mod subcommands;
 
 use bofe_core::commands;
 use bofe_core::graphql::{GraphqlSchema, GraphqlSchemaExt};
-use bofe_core::models::Application;
+use bofe_core::models::{Application, User};
 use bofe_core::params::ApplicationParams;
 use clap::{Parser, Subcommand};
 use uuid::Uuid;
@@ -70,13 +70,47 @@ enum UsersCommand {
 
 fn print_application(application: &Application<'_>) {
     println!(
-        "ID: {}\nName: {}\nDeprecated: {}\nEnvironment variables:\nAPP_ID={}\nAPP_JWE_SECRET={}\nAPP_JWT_SECRET={}\n",
+        "ID: {}\nName: {}\nDeprecated at: {}\nCreated at: {}\nUpdated at: {}\nEnvironment variables:\n APP_ID={}
+ APP_JWE_SECRET={}\n APP_JWT_SECRET={}\n",
         application.id,
         application.name,
-        application.is_deprecated(),
+        option_display(application.deprecated_at.as_ref()),
+        application.created_at,
+        option_display(application.updated_at.as_ref()),
         application.id,
         application.jwe_secret_base64(),
         application.jwt_secret_base64(),
+    );
+}
+
+fn option_display<T: std::fmt::Display>(value: Option<&T>) -> String {
+    value.map_or_else(|| "None".to_owned(), |value| value.to_string())
+}
+
+fn print_user(user: &User<'_>) {
+    println!(
+        "ID: {}\nUsername: {}\nEmail: {}\nEmail verified at: {}\nFull name: {}\nDisplay name: {}\nBirthdate: {}
+Language: {}\nCountry: {}\nAvatar image blob ID: {}\nTotal space bytes: {}\nFree quota bytes: {}
+Polar subscription ID: {}\nPolar subscription canceled at: {}\nPolar subscription started at: {}
+Polar subscription ends at: {}\nCreated at: {}\nUpdated at: {}\n",
+        user.id,
+        user.username,
+        user.email,
+        option_display(user.email_verified_at.as_ref()),
+        user.full_name,
+        user.display_name,
+        user.birthdate,
+        user.language_code.lang_id(),
+        user.country_code,
+        option_display(user.avatar_image_blob_id.as_ref()),
+        user.total_space_bytes,
+        user.free_quota_bytes,
+        option_display(user.polar_subscription_id.as_ref()),
+        option_display(user.polar_subscription_canceled_at.as_ref()),
+        option_display(user.polar_subscription_started_at.as_ref()),
+        option_display(user.polar_subscription_ends_at.as_ref()),
+        user.created_at,
+        option_display(user.updated_at.as_ref()),
     );
 }
 
@@ -162,7 +196,7 @@ async fn main() {
                 .await
                 .expect("Could not get user");
 
-            println!("{}", serde_json::to_string_pretty(&user).unwrap());
+            print_user(&user);
         }
         CliCommand::Users {
             command: UsersCommand::Disable { id },
@@ -172,7 +206,7 @@ async fn main() {
             let disabled_user = commands::disable_user(&user).await.expect("Could not disable user");
 
             println!("User disabled successfully.");
-            println!("{}", serde_json::to_string_pretty(&disabled_user).unwrap());
+            print_user(&disabled_user);
         }
     }
 }
