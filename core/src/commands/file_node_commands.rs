@@ -77,17 +77,17 @@ pub(crate) async fn file_node_name_exists(
         "SELECT id FROM file_nodes
         WHERE
             trashed_at IS NULL
-            AND user_id = $1 AND id != $2
-            AND (parent_id = $3 OR (parent_id IS NULL AND $3 IS NULL)) AND LOWER(name) = $4
+            AND user_id = $1 AND id IS DISTINCT FROM $2
+            AND parent_id IS NOT DISTINCT FROM $3 AND name = $4::citext
         LIMIT 1",
-        user.id,             // $1
-        file_node_id,        // $2
-        parent_id,           // $3
-        name.to_lowercase()  // $4
+        user.id,      // $1
+        file_node_id, // $2
+        parent_id,    // $3
+        name          // $4
     )
-    .fetch_one(db_pool)
+    .fetch_optional(db_pool)
     .await
-    .is_ok()
+    .is_ok_and(|record| record.is_some())
 }
 
 #[concurrent_cached(
@@ -304,7 +304,8 @@ pub(crate) async fn get_folder_by_user_and_id<'a>(
 }
 pub(crate) async fn suggest_file_node_name(user: &User<'_>, parent: Option<&FileNode<'_>>, value: &str) -> String {
     let mut name_index = 1;
-    let mut name = value.trim().to_owned();
+    let value = value.trim();
+    let mut name = value.to_owned();
 
     let (name_without_extension, extension) = value
         .split_once('.')
@@ -325,12 +326,12 @@ pub(crate) async fn suggest_file_node_name(user: &User<'_>, parent: Option<&File
         name_index += 1;
     }
 
-    name.to_owned()
+    name
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::commands::{move_file_node_to_trash, update_file_node_name, update_file_node_parent};
+    use crate::commands::{insert_file, move_file_node_to_trash, update_file_node_name, update_file_node_parent};
     use crate::test_utils::*;
 
     use super::*;
@@ -491,5 +492,72 @@ mod tests {
         let result = get_folder_by_user_and_id(&user, folder.id, Some(&user)).await;
 
         assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn file_node_name_exists_without_file_node_finds_existing_name() {
+        let parent = insert_test_folder(None, None).await;
+        let user = parent.user().await.unwrap();
+        let child = insert_test_folder(Some(&user), Some(&parent)).await;
+        update_file_node_name(&child, "Photo").await.unwrap();
+
+        assert!(file_node_name_exists(&user, None, Some(&parent), "photo").await);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn file_node_name_exists_with_file_node_excludes_itself() {
+        let folder = insert_test_folder(None, None).await;
+        let user = folder.user().await.unwrap();
+
+        assert!(!file_node_name_exists(&user, Some(&folder), None, &folder.name).await);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn file_node_name_exists_ignores_trashed_file_node() {
+        let parent = insert_test_folder(None, None).await;
+        let user = parent.user().await.unwrap();
+        let child = insert_test_folder(Some(&user), Some(&parent)).await;
+        update_file_node_name(&child, "Photo").await.unwrap();
+
+        assert!(file_node_name_exists(&user, None, Some(&parent), "Photo").await);
+
+        move_file_node_to_trash(&child).await.unwrap();
+
+        assert!(!file_node_name_exists(&user, None, Some(&parent), "Photo").await);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn suggest_file_node_name_without_conflict_returns_original_name() {
+        let user = insert_test_user(None).await;
+
+        let name = suggest_file_node_name(&user, None, "Photo.png").await;
+
+        assert_eq!(name, "Photo.png");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn suggest_file_node_name_with_conflict_appends_index_before_extension() {
+        let user = insert_test_user(None).await;
+        let blob = insert_test_blob().await;
+
+        insert_file(&user, None, &blob, "Photo.png").await.unwrap();
+
+        assert_eq!(suggest_file_node_name(&user, None, "Photo.png").await, "Photo (1).png");
+
+        insert_file(&user, None, &blob, "Photo (1).png").await.unwrap();
+
+        assert_eq!(suggest_file_node_name(&user, None, "Photo.png").await, "Photo (2).png");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn suggest_file_node_name_with_conflict_trims_whitespace_before_splitting_extension() {
+        let user = insert_test_user(None).await;
+        let blob = insert_test_blob().await;
+
+        insert_file(&user, None, &blob, "Photo.png").await.unwrap();
+
+        let name = suggest_file_node_name(&user, None, "  Photo.png  ").await;
+
+        assert_eq!(name, "Photo (1).png");
     }
 }
