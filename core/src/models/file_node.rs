@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use url::Url;
 use uuid::Uuid;
 
-use crate::enums::FileNodeVisibility;
+use crate::enums::{BlobKind, FileNodeVisibility};
 use crate::{commands, enums::BlobFileType};
 
 use super::{Blob, User};
@@ -46,13 +46,17 @@ impl FileNode<'_> {
         })
     }
 
-    pub async fn file_type(&self) -> sqlx::Result<Option<BlobFileType>> {
+    pub async fn blob_file_type(&self) -> sqlx::Result<Option<BlobFileType>> {
         Ok(self.blob().await?.map(|blob| blob.file_type))
+    }
+
+    pub async fn blob_kind(&self) -> sqlx::Result<Option<BlobKind>> {
+        Ok(self.blob().await?.map(|blob| blob.file_type.kind()))
     }
 
     async fn splitted_name(&self) -> sqlx::Result<(&str, Option<String>)> {
         Ok(match self.name.split_once('.') {
-            Some((_, "")) | None => (&self.name, self.file_type().await?.map(|t| t.extension().to_owned())),
+            Some((_, "")) | None => (&self.name, None),
             Some((name, extension)) => (name, Some(extension.to_owned())),
         })
     }

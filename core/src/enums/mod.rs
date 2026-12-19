@@ -7,7 +7,7 @@ use std::str::FromStr;
 use fluent_templates::{LanguageIdentifier, langid};
 use serde::{Deserialize, Serialize};
 
-pub use blob_file_type::BlobFileType;
+pub use blob_file_type::{BlobFileType, BlobKind};
 pub use country_code::CountryCode;
 pub use polar_enums::{PolarCheckoutSessionStatus, PolarWebhookEventType};
 

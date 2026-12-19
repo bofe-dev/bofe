@@ -1,5 +1,5 @@
 use bytes::Bytes;
-use file_format::{FileFormat, Kind};
+use file_format::FileFormat;
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(test, derive(Debug))]
@@ -117,29 +117,12 @@ impl BlobFileType {
         self == &Self::ImageSvgXml
     }
 
-    pub fn kind(&self) -> Kind {
-        self.to_file_format().kind()
+    pub fn kind(&self) -> BlobKind {
+        BlobKind::from(*self)
     }
 
     pub fn support_thumbnails(&self) -> bool {
-        [
-            Self::ApplicationPdf,
-            Self::ImageApng,
-            Self::ImageAvif,
-            Self::ImageBmp,
-            Self::ImageGif,
-            Self::ImageIco,
-            Self::ImageJpeg,
-            Self::ImagePng,
-            Self::ImageSvgXml,
-            Self::ImageWebp,
-            Self::VideoMp4,
-            Self::VideoOgg,
-            Self::VideoQuicktime,
-            Self::VideoWebm,
-            Self::VideoXM4v,
-        ]
-        .contains(self)
+        self.kind().support_thumbnails() && self != &Self::ImageJxl
     }
 
     fn to_file_format(self) -> FileFormat {
@@ -215,6 +198,53 @@ impl From<BlobFileType> for FileFormat {
             BlobFileType::VideoQuicktime => Self::AppleQuicktime,
             BlobFileType::VideoWebm => Self::Webm,
             BlobFileType::VideoXM4v => Self::AppleItunesVideo,
+        }
+    }
+}
+
+#[derive(async_graphql::Enum, Clone, Copy, Eq, PartialEq)]
+pub enum BlobKind {
+    Audio,
+    Document,
+    Image,
+    Text,
+    Video,
+}
+
+impl BlobKind {
+    fn support_thumbnails(&self) -> bool {
+        ![Self::Audio, Self::Text].contains(self)
+    }
+}
+
+impl From<BlobFileType> for BlobKind {
+    fn from(value: BlobFileType) -> Self {
+        match value {
+            BlobFileType::ApplicationPdf => Self::Document,
+            BlobFileType::AudioAac
+            | BlobFileType::AudioFlac
+            | BlobFileType::AudioMp4
+            | BlobFileType::AudioMpeg
+            | BlobFileType::AudioOgg
+            | BlobFileType::AudioOpus
+            | BlobFileType::AudioVndWave
+            | BlobFileType::AudioXM4a => Self::Audio,
+            BlobFileType::ImageApng
+            | BlobFileType::ImageAvif
+            | BlobFileType::ImageBmp
+            | BlobFileType::ImageGif
+            | BlobFileType::ImageIco
+            | BlobFileType::ImageJpeg
+            | BlobFileType::ImageJxl
+            | BlobFileType::ImagePng
+            | BlobFileType::ImageSvgXml
+            | BlobFileType::ImageWebp => Self::Image,
+            BlobFileType::TextPlain => Self::Text,
+            BlobFileType::VideoMp4
+            | BlobFileType::VideoOgg
+            | BlobFileType::VideoQuicktime
+            | BlobFileType::VideoWebm
+            | BlobFileType::VideoXM4v => Self::Video,
         }
     }
 }
