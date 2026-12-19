@@ -122,7 +122,7 @@ impl BlobFileType {
     }
 
     pub fn support_thumbnails(&self) -> bool {
-        self.kind().support_thumbnails()
+        self.kind().support_thumbnails() && self != &Self::ImageJxl
     }
 
     fn to_file_format(self) -> FileFormat {
@@ -212,8 +212,8 @@ pub enum BlobKind {
 }
 
 impl BlobKind {
-    pub fn support_thumbnails(&self) -> bool {
-        self != &Self::Text
+    fn support_thumbnails(&self) -> bool {
+        ![Self::Audio, Self::Text].contains(self)
     }
 }
 
