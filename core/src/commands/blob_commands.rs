@@ -146,6 +146,10 @@ fn create_blob_document_thumbnail(blob: &Blob, width: u16, height: u16) -> anyho
 }
 
 fn create_blob_image_thumbnail(blob: &Blob, width: u16, height: u16) -> anyhow::Result<()> {
+    if blob.file_type == BlobFileType::ImageJxl {
+        jxl_image_rs_integration::register_image_decoding_hook();
+    }
+
     let mut image_decoder = ImageReader::open(blob.path())?.with_guessed_format()?.into_decoder()?;
 
     let (img_width, img_height) = image_decoder.dimensions();
