@@ -102,7 +102,7 @@ pub async fn get_file_applications<'a>(
     can_update: Option<bool>,
 ) -> sqlx::Result<Vec<FileApplication<'a>>> {
     let (extension, file_type) = if let Some(file_node) = file_node {
-        tokio::try_join!(file_node.extension(), file_node.file_type())?
+        tokio::try_join!(file_node.extension(), file_node.blob_file_type())?
     } else {
         (None, None)
     };

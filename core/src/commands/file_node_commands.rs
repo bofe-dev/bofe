@@ -264,7 +264,7 @@ pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height
     Ok(
         if file_node.is_file
             && file_node
-                .file_type()
+                .blob_file_type()
                 .await?
                 .is_some_and(|file_type| file_type.support_thumbnails())
         {
