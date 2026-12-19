@@ -103,7 +103,7 @@ pub async fn get_file_thumbnail(
         .or_internal_server_error()?;
     let file_type = blob.thumbnail_file_type();
 
-    if !file_type.support_thumbnails() {
+    if !blob.file_type.support_thumbnails() {
         return Err(RESPONSE_ERROR_BAD_REQUEST.clone().into());
     }
 
@@ -168,7 +168,7 @@ pub async fn get_trashed_file_thumbnail(
         .or_internal_server_error()?;
     let file_type = blob.thumbnail_file_type();
 
-    if !file_type.support_thumbnails() {
+    if !blob.file_type.support_thumbnails() {
         return Err(RESPONSE_ERROR_BAD_REQUEST.clone().into());
     }
 

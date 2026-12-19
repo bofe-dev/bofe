@@ -5,6 +5,7 @@ use bytes::Bytes;
 use bytesize::ByteSize;
 use cached::AsyncRedisCache;
 use cached::macros::concurrent_cached;
+use file_format::Kind;
 use image::imageops::FilterType;
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
@@ -68,20 +69,16 @@ pub(crate) async fn get_or_create_blob_thumbnail(blob: &Blob<'_>, width: u16, he
 
     std::fs::create_dir_all(blob.thumbnails_directory())?;
 
-    match blob.file_type {
-        BlobFileType::ApplicationPdf => create_blob_document_thumbnail(blob, width, height),
-        BlobFileType::ImageApng
-        | BlobFileType::ImageAvif
-        | BlobFileType::ImageBmp
-        | BlobFileType::ImageGif
-        | BlobFileType::ImageIco
-        | BlobFileType::ImageJpeg
-        | BlobFileType::ImagePng
-        | BlobFileType::ImageWebp => create_blob_image_thumbnail(blob, width, height),
-        BlobFileType::ImageSvgXml => create_blob_image_svg_thumbnail(blob, width, height).await,
-        BlobFileType::VideoMp4 | BlobFileType::VideoOgg | BlobFileType::VideoWebm => {
-            create_blob_video_thumbnail(blob, width, height)
+    match blob.file_type.kind() {
+        Kind::Document => create_blob_document_thumbnail(blob, width, height),
+        Kind::Image => {
+            if blob.file_type.is_scalable_image() {
+                create_blob_image_svg_thumbnail(blob, width, height).await
+            } else {
+                create_blob_image_thumbnail(blob, width, height)
+            }
         }
+        Kind::Video => create_blob_video_thumbnail(blob, width, height),
         _ => Err(anyhow::anyhow!("This file type does not support thumbnails")),
     }?;
 
