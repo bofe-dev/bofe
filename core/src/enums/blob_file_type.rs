@@ -109,6 +109,7 @@ impl BlobFileType {
             Self::ImageJpeg,
             Self::ImagePng,
             Self::ImageWebp,
+            Self::ImageJxl,
         ]
         .contains(self)
     }
@@ -122,7 +123,7 @@ impl BlobFileType {
     }
 
     pub fn support_thumbnails(&self) -> bool {
-        self.kind().support_thumbnails() && self != &Self::ImageJxl
+        self.kind().support_thumbnails()
     }
 
     fn to_file_format(self) -> FileFormat {
@@ -202,6 +203,7 @@ impl From<BlobFileType> for FileFormat {
     }
 }
 
+#[cfg_attr(test, derive(Debug))]
 #[derive(async_graphql::Enum, Clone, Copy, Eq, PartialEq)]
 pub enum BlobKind {
     Audio,
@@ -311,6 +313,20 @@ mod tests {
     }
 
     #[test]
+    fn blob_kind_maps_supported_file_formats() {
+        assert_eq!(BlobKind::from(BlobFileType::ApplicationPdf), BlobKind::Document);
+        assert_eq!(BlobKind::from(BlobFileType::AudioMpeg), BlobKind::Audio);
+        assert_eq!(BlobKind::from(BlobFileType::ImageJpeg), BlobKind::Image);
+        assert_eq!(BlobKind::from(BlobFileType::VideoMp4), BlobKind::Video);
+    }
+
+    #[test]
+    fn blob_file_type_try_from_maps_jpeg_xl_signature() {
+        let bytes = Bytes::from_static(b"\xFF\x0A");
+        assert_eq!(BlobFileType::try_from(&bytes).unwrap(), BlobFileType::ImageJxl,);
+    }
+
+    #[test]
     fn blob_file_type_maps_media_types_to_direct_mime_types_and_extensions() {
         for (file_type, mime_type, extension) in [
             (BlobFileType::AudioAac, "audio/aac", "aac"),
@@ -331,10 +347,16 @@ mod tests {
     }
 
     #[test]
-    fn thumbnail_support_includes_new_video_types_and_excludes_audio_and_jpeg_xl() {
-        assert!(BlobFileType::VideoXM4v.support_thumbnails());
-        assert!(BlobFileType::VideoQuicktime.support_thumbnails());
-        assert!(!BlobFileType::ImageJxl.is_raster_image());
+    fn thumbnail_support_includes_video_types_and_excludes_audio() {
+        for file_type in [
+            BlobFileType::VideoMp4,
+            BlobFileType::VideoOgg,
+            BlobFileType::VideoQuicktime,
+            BlobFileType::VideoWebm,
+            BlobFileType::VideoXM4v,
+        ] {
+            assert!(file_type.support_thumbnails());
+        }
 
         for file_type in [
             BlobFileType::AudioAac,
@@ -345,7 +367,6 @@ mod tests {
             BlobFileType::AudioOgg,
             BlobFileType::AudioOpus,
             BlobFileType::AudioVndWave,
-            BlobFileType::ImageJxl,
         ] {
             assert!(!file_type.support_thumbnails());
         }
