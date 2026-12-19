@@ -39,6 +39,22 @@ pub fn fake_text_bytes() -> Bytes {
     Bytes::from(fake_name())
 }
 
+pub fn fake_mp4_bytes(handler: &[u8; 4]) -> Bytes {
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(b"\0\0\0\x0Cftypisom");
+    bytes.extend_from_slice(b"\0\0\0\x14hdlr");
+    bytes.extend_from_slice(&[0; 8]);
+    bytes.extend_from_slice(handler);
+    Bytes::from(bytes)
+}
+
+pub fn fake_ogg_bytes(codec: &[u8]) -> Bytes {
+    let mut bytes = vec![0; 28];
+    bytes[..4].copy_from_slice(b"OggS");
+    bytes.extend_from_slice(codec);
+    Bytes::from(bytes)
+}
+
 pub fn fake_png_bytes() -> Bytes {
     let image = image::DynamicImage::ImageRgb8(image::RgbImage::new(1, 1));
     let mut content = std::io::Cursor::new(Vec::new());

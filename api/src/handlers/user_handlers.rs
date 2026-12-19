@@ -53,7 +53,7 @@ pub async fn get_user_avatar_image_thumbnail(
         .or_not_found()?;
     let file_type = blob.thumbnail_file_type();
 
-    if !file_type.support_thumbnails() {
+    if !blob.file_type.support_thumbnails() {
         return Err(RESPONSE_ERROR_BAD_REQUEST.clone().into());
     }
 

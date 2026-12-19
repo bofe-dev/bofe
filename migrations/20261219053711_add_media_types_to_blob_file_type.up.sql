@@ -1,0 +1,11 @@
+ALTER TYPE blob_file_type ADD VALUE 'audio/aac' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/flac' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/mp4' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/mpeg' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/ogg' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/opus' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/vnd.wave' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'audio/x-m4a' BEFORE 'image/apng';
+ALTER TYPE blob_file_type ADD VALUE 'image/jxl' BEFORE 'image/png';
+ALTER TYPE blob_file_type ADD VALUE 'video/quicktime' BEFORE 'video/webm';
+ALTER TYPE blob_file_type ADD VALUE 'video/x-m4v' AFTER 'video/webm';

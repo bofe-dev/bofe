@@ -261,22 +261,29 @@ pub async fn get_file_url(file_node: &FileNode<'_>) -> anyhow::Result<Option<Url
 }
 
 pub async fn get_file_thumbnail_url(file_node: &FileNode<'_>, width: u16, height: u16) -> anyhow::Result<Option<Url>> {
-    Ok(if file_node.is_file {
-        let thumbnail_segment = if file_node.is_trashed().await? {
-            "trashed"
+    Ok(
+        if file_node.is_file
+            && file_node
+                .file_type()
+                .await?
+                .is_some_and(|file_type| file_type.support_thumbnails())
+        {
+            let thumbnail_segment = if file_node.is_trashed().await? {
+                "trashed"
+            } else {
+                "thumbnail"
+            };
+
+            let file_url = API_CONFIG.base_url.join(&format!(
+                "files/{}/{thumbnail_segment}?width={width}&height={height}",
+                file_node.id
+            ))?;
+
+            Some(file_url)
         } else {
-            "thumbnail"
-        };
-
-        let file_url = API_CONFIG.base_url.join(&format!(
-            "files/{}/{thumbnail_segment}?width={width}&height={height}",
-            file_node.id
-        ))?;
-
-        Some(file_url)
-    } else {
-        None
-    })
+            None
+        },
+    )
 }
 
 pub(crate) async fn get_folder_by_id<'a>(id: Uuid) -> sqlx::Result<FileNode<'a>> {
