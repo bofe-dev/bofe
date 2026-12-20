@@ -1,6 +1,7 @@
 mod application;
 mod blob;
 mod confirmation;
+mod favorite;
 mod file_application;
 mod file_node;
 mod file_session;
@@ -12,6 +13,7 @@ mod user;
 pub use application::Application;
 pub use blob::Blob;
 pub use confirmation::Confirmation;
+pub use favorite::Favorite;
 pub use file_application::{FileApplication, FileApplicationAcceptedFile, FileApplicationAcceptedFiles};
 pub use file_node::FileNode;
 pub use file_session::FileSession;

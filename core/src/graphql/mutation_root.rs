@@ -51,6 +51,23 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn create_favorite(&self, ctx: &Context<'_>, file_node_id: Uuid) -> Result<FavoriteObject> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_CREATE_FAVORITE);
+
+        let file_node = commands::get_file_node_by_id(file_node_id)
+            .await
+            .and_then(|f| f.with_visibility_to(Some(user)))
+            .or_mutation_error(&error_message)?;
+
+        commands::insert_favorite(user, &file_node)
+            .await
+            .map(FavoriteObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn create_file_session(
         &self,
         ctx: &Context<'_>,

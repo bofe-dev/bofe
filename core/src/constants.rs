@@ -71,6 +71,7 @@ pub static ERROR_PASSWORD_MUST_CHANGE: LazyLock<ValidationError> = LazyLock::new
 pub const KEY_TEXT_FAILED_TO_CANCEL_POLAR_SUBSCRIPTION: &str = "failed-to-cancel-polar-subscription";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_EMAIL: &str = "failed-to-confirm-email";
 pub const KEY_TEXT_FAILED_TO_CONFIRM_PASSWORD_RESET: &str = "failed-to-confirm-password-reset";
+pub const KEY_TEXT_FAILED_TO_CREATE_FAVORITE: &str = "failed-to-create-favorite";
 pub const KEY_TEXT_FAILED_TO_CREATE_FILE_SESSION: &str = "failed-to-create-file-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_FOLDER: &str = "failed-to-create-folder";
 pub const KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION: &str = "failed-to-create-polar-checkout-session";
