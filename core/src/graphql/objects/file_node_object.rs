@@ -1,8 +1,10 @@
-use async_graphql::{ID, Object, Result};
+use async_graphql::{Context, ID, Object, Result};
 use time::OffsetDateTime;
 use url::Url;
 
+use crate::commands;
 use crate::enums::{BlobFileType, BlobKind, FileNodeVisibility};
+use crate::graphql::context::ContextExt;
 use crate::models::FileNode;
 
 use super::UserObject;
@@ -62,6 +64,14 @@ impl FileNodeObject<'_> {
 
     async fn blob_kind(&self) -> Result<Option<BlobKind>> {
         Ok(self.0.blob_kind().await?)
+    }
+
+    async fn is_favorite(&self, ctx: &Context<'_>) -> Result<bool> {
+        let Some(user) = ctx.user_opt() else {
+            return Ok(false);
+        };
+
+        Ok(commands::file_node_is_favorite(&self.0, user).await?)
     }
 
     async fn is_file(&self) -> bool {

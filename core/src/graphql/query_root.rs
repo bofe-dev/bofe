@@ -1,7 +1,7 @@
 use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
-use crate::graphql::objects::{FileApplicationObject, FileNodeObject, PolarCheckoutSessionObject};
+use crate::graphql::objects::{FavoriteObject, FileApplicationObject, FileNodeObject, PolarCheckoutSessionObject};
 use crate::{INFO, commands};
 
 use super::context::ContextExt;
@@ -17,6 +17,17 @@ impl QueryRoot {
 
     async fn info(&self) -> InfoObject {
         InfoObject(INFO.clone())
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
+    async fn favorites(&self, ctx: &Context<'_>) -> Result<Vec<FavoriteObject>> {
+        let user = ctx.user();
+
+        Ok(commands::get_favorites(user)
+            .await?
+            .into_iter()
+            .map(FavoriteObject)
+            .collect())
     }
 
     #[graphql(guard = "UserGuard::default()")]
