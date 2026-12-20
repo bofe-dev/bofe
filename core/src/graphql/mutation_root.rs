@@ -144,6 +144,25 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn delete_favorite(&self, ctx: &Context<'_>, file_node_id: Uuid) -> Result<bool> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_DELETE_FAVORITE);
+
+        let file_node = commands::get_file_node_by_id(file_node_id)
+            .await
+            .or_mutation_error(&error_message)?;
+
+        let favorite = commands::get_favorite_by_user_and_file_node(user, &file_node)
+            .await
+            .or_mutation_error(&error_message)?;
+
+        commands::delete_favorite(&favorite)
+            .await
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn delete_file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
         let user = ctx.user();
         let l10n = ctx.l10n();

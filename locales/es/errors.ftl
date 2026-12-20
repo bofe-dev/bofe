@@ -7,6 +7,7 @@ failed-to-create-folder = Error al crear carpeta
 failed-to-create-polar-checkout-session = Error al crear la sesión de pago de Polar
 failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario
+failed-to-delete-favorite = Error al eliminar favorito
 failed-to-delete-file-node = Error al eliminar archivo o carpeta
 failed-to-delete-session = Error al eliminar sesión
 failed-to-empty-trash = Error al vaciar papelera
