@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::commands;
 use crate::enums::{BlobFileType, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
-use crate::models::{Application, Blob, Confirmation, FileApplication, FileNode, Session, User};
+use crate::models::{Application, Blob, Confirmation, Favorite, FileApplication, FileNode, Session, User};
 use crate::params::*;
 
 pub fn fake_birthdate() -> Date {
@@ -161,6 +161,23 @@ pub async fn insert_test_file_application<'a>() -> FileApplication<'a> {
     })
     .await
     .expect("Could not insert file application")
+}
+
+pub async fn insert_test_favorite(user: Option<&User<'_>>) -> Favorite {
+    let user = if let Some(user) = user {
+        user
+    } else {
+        &insert_test_user(None).await
+    };
+    let file_node = insert_test_file(Some(user)).await;
+
+    commands::insert_favorite(user, &file_node)
+        .await
+        .expect("Could not insert favorite")
+}
+
+pub async fn insert_test_favorites(user: Option<&User<'_>>, count: usize) -> Vec<Favorite> {
+    futures::future::join_all((0..count).map(|_| insert_test_favorite(user))).await
 }
 
 pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {
