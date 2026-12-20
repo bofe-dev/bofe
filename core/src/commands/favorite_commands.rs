@@ -5,12 +5,7 @@ pub async fn insert_favorite(user: &User<'_>, file_node: &FileNode<'_>) -> sqlx:
 
     let favorite = sqlx::query_as!(
         Favorite,
-        r#"INSERT INTO favorites (user_id, file_node_id) VALUES ($1, $2)
-        RETURNING
-            id,
-            user_id,
-            file_node_id,
-            created_at"#,
+        "INSERT INTO favorites (user_id, file_node_id) VALUES ($1, $2) RETURNING *",
         user.id,      // $1
         file_node.id, // $2
     )
