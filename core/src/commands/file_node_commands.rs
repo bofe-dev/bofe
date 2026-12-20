@@ -179,7 +179,7 @@ pub(crate) async fn get_file_nodes_search<'a>(user: &User<'_>, query: &str) -> s
                     SELECT f1.id, f1.parent_id, f1.trashed_at FROM file_nodes as f1, parents AS p
                     WHERE f1.id = p.parent_id AND f1.is_folder
                 ) SELECT id FROM parents WHERE trashed_at IS NOT NULL LIMIT 1) IS NULL)
-            ) AND user_id = $1 AND search @@ websearch_to_tsquery('english', $2)
+            ) AND user_id = $1 AND (search @@ websearch_to_tsquery('english', $2) OR name ilike '%'||$2||'%')
         ORDER BY is_folder DESC, ts_rank(search, websearch_to_tsquery('english', $2)) DESC, name ASC"#,
         user.id, // $1
         query,   // $2
