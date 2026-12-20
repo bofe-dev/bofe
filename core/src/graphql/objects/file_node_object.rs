@@ -7,7 +7,7 @@ use crate::enums::{BlobFileType, BlobKind, FileNodeVisibility};
 use crate::graphql::context::ContextExt;
 use crate::models::FileNode;
 
-use super::UserObject;
+use super::{FavoriteObject, UserObject};
 
 pub struct FileNodeObject<'a>(pub FileNode<'a>);
 
@@ -66,12 +66,13 @@ impl FileNodeObject<'_> {
         Ok(self.0.blob_kind().await?)
     }
 
-    async fn is_favorite(&self, ctx: &Context<'_>) -> Result<bool> {
-        let Some(user) = ctx.user_opt() else {
-            return Ok(false);
-        };
+    async fn favorite(&self, ctx: &Context<'_>) -> Option<FavoriteObject> {
+        let user = ctx.user_opt()?;
 
-        Ok(commands::file_node_is_favorite(&self.0, user).await?)
+        commands::get_favorite_by_user_and_file_node(user, &self.0)
+            .await
+            .ok()
+            .map(FavoriteObject)
     }
 
     async fn is_file(&self) -> bool {

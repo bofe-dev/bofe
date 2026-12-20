@@ -1,6 +1,7 @@
-use async_graphql::{ID, Object, Result};
+use async_graphql::{Context, ID, Object, Result};
 use time::OffsetDateTime;
 
+use crate::graphql::context::ContextExt;
 use crate::models::Favorite;
 
 use super::FileNodeObject;
@@ -13,8 +14,15 @@ impl FavoriteObject {
         self.0.id.into()
     }
 
-    async fn file_node(&self) -> Result<FileNodeObject<'_>> {
-        Ok(self.0.file_node().await.map(FileNodeObject)?)
+    async fn file_node(&self, ctx: &Context<'_>) -> Result<FileNodeObject<'_>> {
+        let target_user = ctx.user_opt();
+
+        Ok(self
+            .0
+            .file_node()
+            .await?
+            .with_visibility_to(target_user)
+            .map(FileNodeObject)?)
     }
 
     async fn created_at(&self) -> OffsetDateTime {

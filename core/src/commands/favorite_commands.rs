@@ -1,4 +1,23 @@
+use cached::{AsyncRedisCache, concurrent_cached};
+use uuid::Uuid;
+
+use crate::constants::{CACHE_PREFIX_GET_FAVORITE_BY_USER_AND_FILE_NODE, CACHE_PREFIX_GET_FAVORITES};
 use crate::models::{Favorite, FileNode, User};
+
+use super::{AsyncRedisCacheExt, redis_cache_store};
+
+fn cache_key_get_favorite_by_user_and_file_node(user_id: Uuid, file_node_id: Uuid) -> String {
+    format!("{user_id}:{file_node_id}")
+}
+
+async fn delete_favorite_cache(favorite: &Favorite) {
+    let cache_key = cache_key_get_favorite_by_user_and_file_node(favorite.user_id, favorite.file_node_id);
+
+    tokio::join!(
+        GET_FAVORITE_BY_USER_AND_FILE_NODE.cache_delete(CACHE_PREFIX_GET_FAVORITE_BY_USER_AND_FILE_NODE, &cache_key),
+        GET_FAVORITES.cache_delete(CACHE_PREFIX_GET_FAVORITES, &favorite.user_id)
+    );
+}
 
 pub async fn delete_favorite(favorite: &Favorite) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -10,21 +29,29 @@ pub async fn delete_favorite(favorite: &Favorite) -> sqlx::Result<bool> {
     .execute(db_pool)
     .await?;
 
+    delete_favorite_cache(favorite).await;
+
     Ok(true)
 }
 
-pub async fn file_node_is_favorite(file_node: &FileNode<'_>, user: &User<'_>) -> sqlx::Result<bool> {
+pub async fn get_favorite_by_id(id: Uuid) -> sqlx::Result<Favorite> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM favorites WHERE user_id = $1 AND file_node_id = $2) AS "exists!""#,
-        user.id,      // $1
-        file_node.id, // $2
+    sqlx::query_as!(
+        Favorite,
+        "SELECT * FROM favorites WHERE id = $1 LIMIT 1",
+        id // $1
     )
     .fetch_one(db_pool)
     .await
 }
 
+#[concurrent_cached(
+    map_error = r##"|_| sqlx::Error::RowNotFound"##,
+    convert = r#"{ cache_key_get_favorite_by_user_and_file_node(user.id, file_node.id) }"#,
+    ty = "AsyncRedisCache<String, Favorite>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_FAVORITE_BY_USER_AND_FILE_NODE).await }"##
+)]
 pub async fn get_favorite_by_user_and_file_node(user: &User<'_>, file_node: &FileNode<'_>) -> sqlx::Result<Favorite> {
     let db_pool = crate::db_pool().await;
 
@@ -38,6 +65,12 @@ pub async fn get_favorite_by_user_and_file_node(user: &User<'_>, file_node: &Fil
     .await
 }
 
+#[concurrent_cached(
+    map_error = r##"|_| sqlx::Error::RowNotFound"##,
+    convert = r#"{ user.id }"#,
+    ty = "AsyncRedisCache<Uuid, Vec<Favorite>>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_FAVORITES).await }"##
+)]
 pub async fn get_favorites(user: &User<'_>) -> sqlx::Result<Vec<Favorite>> {
     let db_pool = crate::db_pool().await;
 
@@ -76,6 +109,8 @@ pub async fn insert_favorite(user: &User<'_>, file_node: &FileNode<'_>) -> sqlx:
     .fetch_one(db_pool)
     .await?;
 
+    delete_favorite_cache(&favorite).await;
+
     Ok(favorite)
 }
 
@@ -97,7 +132,30 @@ mod tests {
 
         assert!(result.is_ok());
         assert!(result.unwrap());
-        assert!(!file_node_is_favorite(&file_node, &user).await.unwrap());
+        assert!(get_favorite_by_user_and_file_node(&user, &file_node).await.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_favorite_by_id_with_valid_params_returns_ok() {
+        let user = insert_test_user(None).await;
+        let favorite = insert_test_favorite(Some(&user)).await;
+
+        let result = get_favorite_by_id(favorite.id).await;
+
+        assert!(result.is_ok());
+
+        let result = result.unwrap();
+
+        assert_eq!(result.id, favorite.id);
+        assert_eq!(result.user_id, user.id);
+        assert_eq!(result.file_node_id, favorite.file_node_id);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_favorite_by_id_with_invalid_id_returns_err() {
+        let result = get_favorite_by_id(fake_uuid()).await;
+
+        assert!(result.is_err());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -137,29 +195,6 @@ mod tests {
         let result = get_favorite_by_user_and_file_node(&user, &file_node).await;
 
         assert!(result.is_err());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn file_node_is_favorite_without_favorite_returns_false() {
-        let user = insert_test_user(None).await;
-        let file_node = insert_test_file(Some(&user)).await;
-
-        let result = file_node_is_favorite(&file_node, &user).await;
-
-        assert!(result.is_ok());
-        assert!(!result.unwrap());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn file_node_is_favorite_with_favorite_returns_true() {
-        let user = insert_test_user(None).await;
-        let favorite = insert_test_favorite(Some(&user)).await;
-        let file_node = commands::get_file_node_by_id(favorite.file_node_id).await.unwrap();
-
-        let result = file_node_is_favorite(&file_node, &user).await;
-
-        assert!(result.is_ok());
-        assert!(result.unwrap());
     }
 
     #[tokio::test(flavor = "multi_thread")]
