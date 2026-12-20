@@ -77,6 +77,7 @@ pub const KEY_TEXT_FAILED_TO_CREATE_FOLDER: &str = "failed-to-create-folder";
 pub const KEY_TEXT_FAILED_TO_CREATE_POLAR_CHECKOUT_SESSION: &str = "failed-to-create-polar-checkout-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_SESSION: &str = "failed-to-create-session";
 pub const KEY_TEXT_FAILED_TO_CREATE_USER: &str = "failed-to-create-user";
+pub const KEY_TEXT_FAILED_TO_DELETE_FAVORITE: &str = "failed-to-delete-favorite";
 pub const KEY_TEXT_FAILED_TO_DELETE_FILE_NODE: &str = "failed-to-delete-file-node";
 pub const KEY_TEXT_FAILED_TO_DELETE_SESSION: &str = "failed-to-delete-session";
 pub const KEY_TEXT_FAILED_TO_EMPTY_TRASH: &str = "failed-to-empty-trash";

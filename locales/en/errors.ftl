@@ -7,6 +7,7 @@ failed-to-create-folder = Failed to create folder
 failed-to-create-polar-checkout-session = Failed to create Polar checkout session
 failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
+failed-to-delete-favorite = Failed to delete favorite
 failed-to-delete-file-node = Failed to delete file or folder
 failed-to-delete-session = Failed to delete session
 failed-to-empty-trash = Failed to empty trash
