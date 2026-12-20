@@ -149,7 +149,11 @@ impl MutationRoot {
         let l10n = ctx.l10n();
         let error_message = l10n.text(KEY_TEXT_FAILED_TO_DELETE_FAVORITE);
 
-        let favorite = commands::get_favorite_by_user_and_file_node(user, file_node_id)
+        let file_node = commands::get_file_node_by_id(file_node_id)
+            .await
+            .or_mutation_error(&error_message)?;
+
+        let favorite = commands::get_favorite_by_user_and_file_node(user, &file_node)
             .await
             .or_mutation_error(&error_message)?;
 

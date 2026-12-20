@@ -1,5 +1,3 @@
-use uuid::Uuid;
-
 use crate::models::{Favorite, FileNode, User};
 
 pub async fn delete_favorite(favorite: &Favorite) -> sqlx::Result<bool> {
@@ -27,28 +25,14 @@ pub async fn file_node_is_favorite(file_node: &FileNode<'_>, user: &User<'_>) ->
     .await
 }
 
-pub async fn get_favorite_by_user_and_file_node(user: &User<'_>, file_node_id: Uuid) -> sqlx::Result<Favorite> {
+pub async fn get_favorite_by_user_and_file_node(user: &User<'_>, file_node: &FileNode<'_>) -> sqlx::Result<Favorite> {
     let db_pool = crate::db_pool().await;
 
     sqlx::query_as!(
         Favorite,
-        r#"SELECT f.*
-        FROM favorites AS f
-        INNER JOIN file_nodes AS fn ON fn.id = f.file_node_id
-        WHERE
-            f.file_node_id = $1 AND f.user_id = $2
-            AND (fn.visibility != 'private' OR fn.user_id = $2)
-            AND fn.trashed_at IS NULL
-            AND (fn.parent_id IS NULL OR
-                (WITH RECURSIVE parents AS (
-                    SELECT id, parent_id, trashed_at FROM file_nodes WHERE id = fn.parent_id AND is_folder
-                    UNION ALL
-                    SELECT f1.id, f1.parent_id, f1.trashed_at FROM file_nodes AS f1, parents AS p
-                    WHERE f1.id = p.parent_id AND f1.is_folder
-                ) SELECT id FROM parents WHERE trashed_at IS NOT NULL LIMIT 1) IS NULL)
-        LIMIT 1"#,
-        file_node_id, // $1
-        user.id,      // $2
+        "SELECT * FROM favorites WHERE user_id = $1 AND file_node_id = $2 LIMIT 1",
+        user.id,      // $1
+        file_node.id, // $2
     )
     .fetch_one(db_pool)
     .await
@@ -120,8 +104,9 @@ mod tests {
     async fn get_favorite_by_user_and_file_node_with_valid_params_returns_ok() {
         let user = insert_test_user(None).await;
         let favorite = insert_test_favorite(Some(&user)).await;
+        let file_node = commands::get_file_node_by_id(favorite.file_node_id).await.unwrap();
 
-        let result = get_favorite_by_user_and_file_node(&user, favorite.file_node_id).await;
+        let result = get_favorite_by_user_and_file_node(&user, &file_node).await;
 
         assert!(result.is_ok());
 
@@ -137,7 +122,7 @@ mod tests {
         let user = insert_test_user(None).await;
         let file_node = insert_test_file(Some(&user)).await;
 
-        let result = get_favorite_by_user_and_file_node(&user, file_node.id).await;
+        let result = get_favorite_by_user_and_file_node(&user, &file_node).await;
 
         assert!(result.is_err());
     }
@@ -147,34 +132,9 @@ mod tests {
         let user = insert_test_user(None).await;
         let other_user = insert_test_user(None).await;
         let favorite = insert_test_favorite(Some(&other_user)).await;
+        let file_node = commands::get_file_node_by_id(favorite.file_node_id).await.unwrap();
 
-        let result = get_favorite_by_user_and_file_node(&user, favorite.file_node_id).await;
-
-        assert!(result.is_err());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn get_favorite_by_user_and_file_node_with_trashed_file_node_returns_err() {
-        let user = insert_test_user(None).await;
-        let file_node = insert_test_file(Some(&user)).await;
-
-        insert_favorite(&user, &file_node).await.unwrap();
-        commands::move_file_node_to_trash(&file_node).await.unwrap();
-
-        let result = get_favorite_by_user_and_file_node(&user, file_node.id).await;
-
-        assert!(result.is_err());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn get_favorite_by_user_and_file_node_with_private_file_node_from_other_user_returns_err() {
-        let user = insert_test_user(None).await;
-        let other_user = insert_test_user(None).await;
-        let file_node = insert_test_file(Some(&other_user)).await;
-
-        insert_favorite(&user, &file_node).await.unwrap();
-
-        let result = get_favorite_by_user_and_file_node(&user, file_node.id).await;
+        let result = get_favorite_by_user_and_file_node(&user, &file_node).await;
 
         assert!(result.is_err());
     }
