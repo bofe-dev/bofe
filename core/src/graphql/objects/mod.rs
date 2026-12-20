@@ -1,3 +1,4 @@
+mod favorite_object;
 mod file_application_object;
 mod file_node_object;
 mod file_session_object;
@@ -11,6 +12,7 @@ use time::OffsetDateTime;
 use crate::Info;
 use crate::models::Confirmation;
 
+pub use favorite_object::FavoriteObject;
 pub use file_application_object::FileApplicationObject;
 pub use file_node_object::FileNodeObject;
 pub use file_session_object::FileSessionObject;

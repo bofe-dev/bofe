@@ -1,6 +1,7 @@
 failed-to-cancel-polar-subscription = Error al cancelar la suscripción de Polar
 failed-to-confirm-email = Error al confirmar correo electrónico
 failed-to-confirm-password-reset = Error al confirmar restablecimiento de contraseña
+failed-to-create-favorite = Error al crear favorito
 failed-to-create-file-session = Error al crear sesión de archivo
 failed-to-create-folder = Error al crear carpeta
 failed-to-create-polar-checkout-session = Error al crear la sesión de pago de Polar
