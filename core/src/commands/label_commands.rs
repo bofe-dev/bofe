@@ -1,8 +1,8 @@
 use cached::{AsyncRedisCache, concurrent_cached};
 use uuid::Uuid;
-use validator::{Validate, ValidationErrors};
+use validator::{Validate, ValidationError, ValidationErrors};
 
-use crate::constants::{CACHE_PREFIX_GET_LABELS, ERROR_ALREADY_EXISTS};
+use crate::constants::{CACHE_PREFIX_GET_LABELS, ERROR_ALREADY_EXISTS, ERROR_IS_INVALID};
 use crate::models::{Label, User};
 use crate::params::LabelParams;
 
@@ -15,9 +15,17 @@ async fn delete_label_cache(label: &Label<'_>) {
 pub async fn delete_label(label: &Label<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
 
-    sqlx::query!("DELETE FROM labels WHERE id = $1", label.id)
-        .execute(db_pool)
-        .await?;
+    sqlx::query_scalar!(
+        r#"DELETE FROM labels
+        WHERE id = $1 AND NOT EXISTS (
+            SELECT 1 FROM file_nodes WHERE user_id = $2 AND $1 = ANY(label_ids)
+        )
+        RETURNING id"#,
+        label.id,      // $1
+        label.user_id  // $2
+    )
+    .fetch_one(db_pool)
+    .await?;
 
     delete_label_cache(label).await;
 
@@ -52,6 +60,22 @@ pub async fn get_labels<'a>(user: &User<'_>) -> sqlx::Result<Vec<Label<'a>>> {
     )
     .fetch_all(db_pool)
     .await
+}
+
+pub(crate) async fn validate_label_ids(user: &User<'_>, label_ids: &[Uuid]) -> Result<(), ValidationError> {
+    if label_ids.is_empty() {
+        return Ok(());
+    }
+
+    let Ok(labels) = get_labels(user).await else {
+        return Err(ERROR_IS_INVALID.clone());
+    };
+
+    if label_ids.iter().any(|id| !labels.iter().any(|label| label.id == *id)) {
+        return Err(ERROR_IS_INVALID.clone());
+    }
+
+    Ok(())
 }
 
 pub async fn insert_label<'a>(user: &User<'_>, mut params: LabelParams) -> ValidatorResult<Label<'a>> {
@@ -92,7 +116,8 @@ pub async fn insert_label<'a>(user: &User<'_>, mut params: LabelParams) -> Valid
 
 #[cfg(test)]
 mod tests {
-    use crate::params::LabelParams;
+    use crate::commands::update_file_node;
+    use crate::params::{LabelParams, UpdateFileNodeParams};
     use crate::test_utils::*;
     use crate::types::ColorCode;
 
@@ -147,6 +172,29 @@ mod tests {
         assert!(result.is_ok());
         assert!(result.unwrap());
         assert!(get_labels(&user).await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn delete_label_used_by_file_node_returns_err() {
+        let user = insert_test_user(None).await;
+        let label = insert_label(&user, label_params("in use")).await.unwrap();
+        let folder = insert_test_folder(Some(&user), None).await;
+
+        update_file_node(
+            &folder,
+            UpdateFileNodeParams {
+                name: folder.name.to_string(),
+                label_ids: vec![label.id],
+                visibility: folder.visibility,
+            },
+        )
+        .await
+        .unwrap();
+
+        let result = delete_label(&label).await;
+
+        assert!(result.is_err());
+        assert_eq!(get_labels(&user).await.unwrap().len(), 1);
     }
 
     #[tokio::test(flavor = "multi_thread")]

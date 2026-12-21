@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::enums::{BlobKind, FileNodeVisibility};
 use crate::{commands, enums::BlobFileType};
 
-use super::{Blob, User};
+use super::{Blob, Label, User};
 
 #[derive(Deserialize, Serialize)]
 pub struct FileNode<'a> {
@@ -17,6 +17,7 @@ pub struct FileNode<'a> {
     pub parent_id: Option<Uuid>,
     pub blob_id: Option<Uuid>,
     pub name: Cow<'a, str>,
+    pub label_ids: Vec<Uuid>,
     pub visibility: FileNodeVisibility,
     pub is_file: bool,
     pub is_folder: bool,
@@ -52,6 +53,20 @@ impl FileNode<'_> {
 
     pub async fn blob_kind(&self) -> sqlx::Result<Option<BlobKind>> {
         Ok(self.blob().await?.map(|blob| blob.file_type.kind()))
+    }
+
+    pub async fn labels(&self) -> sqlx::Result<Vec<Label<'_>>> {
+        if self.label_ids.is_empty() {
+            return Ok(vec![]);
+        }
+
+        let user = self.user().await?;
+        let labels = commands::get_labels(&user).await?;
+
+        Ok(labels
+            .into_iter()
+            .filter(|label| self.label_ids.contains(&label.id))
+            .collect())
     }
 
     async fn splitted_name(&self) -> sqlx::Result<(&str, Option<String>)> {

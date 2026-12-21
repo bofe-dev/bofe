@@ -14,8 +14,9 @@ use uuid::Uuid;
 
 use crate::commands;
 use crate::enums::{BlobFileType, ConfirmationAction, CountryCode, FileNodeVisibility, LanguageCode};
-use crate::models::{Application, Blob, Confirmation, Favorite, FileApplication, FileNode, Session, User};
+use crate::models::{Application, Blob, Confirmation, Favorite, FileApplication, FileNode, Label, Session, User};
 use crate::params::*;
+use crate::types::ColorCode;
 
 pub fn fake_birthdate() -> Date {
     DateTimeBefore(OffsetDateTime::now_utc())
@@ -180,6 +181,29 @@ pub async fn insert_test_favorites(user: Option<&User<'_>>, count: usize) -> Vec
     futures::future::join_all((0..count).map(|_| insert_test_favorite(user))).await
 }
 
+pub async fn insert_test_label<'a>(user: Option<&User<'_>>) -> Label<'a> {
+    let user = if let Some(user) = user {
+        user
+    } else {
+        &insert_test_user(None).await
+    };
+    let name = fake_name();
+
+    commands::insert_label(
+        user,
+        LabelParams {
+            name,
+            color_code: ColorCode::try_from("#999").unwrap(),
+        },
+    )
+    .await
+    .expect("Could not insert label")
+}
+
+pub async fn insert_test_labels<'a>(user: Option<&User<'_>>, count: usize) -> Vec<Label<'a>> {
+    futures::future::join_all((0..count).map(|_| insert_test_label(user))).await
+}
+
 pub async fn insert_test_file<'a>(user: Option<&User<'_>>) -> FileNode<'a> {
     let user = if let Some(user) = user {
         user
@@ -219,6 +243,7 @@ pub async fn insert_test_folder<'a>(user: Option<&User<'_>>, parent: Option<&Fil
             parent_id,
             name,
             visibility,
+            label_ids: vec![],
         },
     )
     .await

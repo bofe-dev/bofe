@@ -66,6 +66,8 @@ pub struct FolderParams {
         regex(path = *REGEX_FILE_NAME, message = "Is invalid")
     )]
     pub name: String,
+    #[graphql(default)]
+    pub label_ids: Vec<Uuid>,
     pub visibility: FileNodeVisibility,
 }
 
@@ -128,6 +130,8 @@ pub struct UpdateFileNodeParams {
         regex(path = *REGEX_FILE_NAME, message = "Is invalid")
     )]
     pub name: String,
+    #[graphql(default)]
+    pub label_ids: Vec<Uuid>,
     pub visibility: FileNodeVisibility,
 }
 
