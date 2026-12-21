@@ -185,6 +185,20 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn delete_label(&self, ctx: &Context<'_>, id: Uuid) -> Result<bool> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_DELETE_LABEL);
+
+        let label = commands::get_label_by_id(id)
+            .await
+            .and_then(|label| label.with_user(user))
+            .or_mutation_error(&error_message)?;
+
+        commands::delete_label(&label).await.or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn delete_session(&self, ctx: &Context<'_>) -> Result<bool> {
         let session = ctx.session();
         let l10n = ctx.l10n();

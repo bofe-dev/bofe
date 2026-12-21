@@ -10,6 +10,7 @@ failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario
 failed-to-delete-favorite = Error al eliminar favorito
 failed-to-delete-file-node = Error al eliminar archivo o carpeta
+failed-to-delete-label = Error al eliminar etiqueta
 failed-to-delete-session = Error al eliminar sesión
 failed-to-empty-trash = Error al vaciar papelera
 failed-to-move-file-node-to-trash = Error al mover archivo o carpeta a la papelera

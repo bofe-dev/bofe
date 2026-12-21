@@ -12,6 +12,30 @@ async fn delete_label_cache(label: &Label<'_>) {
     GET_LABELS.cache_delete(CACHE_PREFIX_GET_LABELS, &label.user_id).await;
 }
 
+pub async fn delete_label(label: &Label<'_>) -> sqlx::Result<bool> {
+    let db_pool = crate::db_pool().await;
+
+    sqlx::query!("DELETE FROM labels WHERE id = $1", label.id)
+        .execute(db_pool)
+        .await?;
+
+    delete_label_cache(label).await;
+
+    Ok(true)
+}
+
+pub async fn get_label_by_id<'a>(id: Uuid) -> sqlx::Result<Label<'a>> {
+    let db_pool = crate::db_pool().await;
+
+    sqlx::query_as!(
+        Label,
+        "SELECT id, user_id, name, color_code, created_at, updated_at FROM labels WHERE id = $1 LIMIT 1",
+        id, // $1
+    )
+    .fetch_one(db_pool)
+    .await
+}
+
 #[concurrent_cached(
     map_error = r##"|_| sqlx::Error::RowNotFound"##,
     convert = r#"{ user.id }"#,
@@ -110,6 +134,32 @@ mod tests {
 
         assert!(insert_label(&user, params(name.clone())).await.is_ok());
         assert!(insert_label(&user, params(name.to_uppercase())).await.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn delete_label_with_valid_label_returns_true_and_invalidates_cache() {
+        let user = insert_test_user(None).await;
+        let label = insert_label(&user, label_params("remove me")).await.unwrap();
+        assert_eq!(get_labels(&user).await.unwrap().len(), 1);
+
+        let result = delete_label(&label).await;
+
+        assert!(result.is_ok());
+        assert!(result.unwrap());
+        assert!(get_labels(&user).await.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_label_by_id_with_other_users_label_returns_err() {
+        let owner = insert_test_user(None).await;
+        let other_user = insert_test_user(None).await;
+        let label = insert_label(&owner, label_params("private label")).await.unwrap();
+
+        let result = get_label_by_id(label.id)
+            .await
+            .and_then(|label| label.with_user(&other_user));
+
+        assert!(result.is_err());
     }
 
     #[tokio::test(flavor = "multi_thread")]
