@@ -3,7 +3,7 @@ use std::str::FromStr;
 use async_graphql::{InputValueError, InputValueResult, Number, Scalar, ScalarType, Value};
 use bytesize::ByteSize;
 
-use crate::types::Money;
+use crate::types::{ColorCode, Money};
 
 #[cfg_attr(test, derive(Debug))]
 pub struct ByteSizeScalar(pub ByteSize);
@@ -37,6 +37,28 @@ impl ScalarType for ByteSizeScalar {
 
     fn to_value(&self) -> Value {
         Value::Number(Number::from(self.0.as_u64()))
+    }
+}
+
+#[Scalar]
+impl ScalarType for ColorCode {
+    fn parse(value: Value) -> InputValueResult<Self> {
+        if let Value::String(value) = &value {
+            Ok(ColorCode::try_from(value.as_str())?)
+        } else {
+            Err(InputValueError::expected_type(value))
+        }
+    }
+
+    fn is_valid(value: &Value) -> bool {
+        match value {
+            Value::String(text) => ColorCode::try_from(text.as_str()).is_ok(),
+            _ => false,
+        }
+    }
+
+    fn to_value(&self) -> Value {
+        Value::String(self.0.clone())
     }
 }
 
