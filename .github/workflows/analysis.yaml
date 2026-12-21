@@ -37,6 +37,8 @@ jobs:
         runs-on: ubuntu-26.04
         steps:
             - uses: actions/checkout@v7
-            - uses: quarylabs/install-sqruff-cli-action@main
+            - uses: cargo-bins/cargo-binstall@main
+            - name: Install sqruff
+              run: cargo binstall -y sqruff@0.45.0
             - name: Check with sqruff
               run: sqruff lint migrations/*.sql
