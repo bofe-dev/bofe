@@ -10,6 +10,7 @@ failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
 failed-to-delete-favorite = Failed to delete favorite
 failed-to-delete-file-node = Failed to delete file or folder
+failed-to-delete-label = Failed to delete label
 failed-to-delete-session = Failed to delete session
 failed-to-empty-trash = Failed to empty trash
 failed-to-move-file-node-to-trash = Failed to move file or folder to trash
