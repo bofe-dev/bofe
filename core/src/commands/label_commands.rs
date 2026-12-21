@@ -1,10 +1,34 @@
+use cached::{AsyncRedisCache, concurrent_cached};
+use uuid::Uuid;
 use validator::{Validate, ValidationErrors};
 
-use crate::constants::ERROR_ALREADY_EXISTS;
+use crate::constants::{CACHE_PREFIX_GET_LABELS, ERROR_ALREADY_EXISTS};
 use crate::models::{Label, User};
 use crate::params::LabelParams;
 
-use super::{OrValidationErrors, ValidationErrorsExt, ValidatorResult};
+use super::{AsyncRedisCacheExt, OrValidationErrors, ValidationErrorsExt, ValidatorResult, redis_cache_store};
+
+async fn delete_label_cache(label: &Label<'_>) {
+    GET_LABELS.cache_delete(CACHE_PREFIX_GET_LABELS, &label.user_id).await;
+}
+
+#[concurrent_cached(
+    map_error = r##"|_| sqlx::Error::RowNotFound"##,
+    convert = r#"{ user.id }"#,
+    ty = "AsyncRedisCache<Uuid, Vec<Label<'_>>>",
+    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_LABELS).await }"##
+)]
+pub async fn get_labels<'a>(user: &User<'_>) -> sqlx::Result<Vec<Label<'a>>> {
+    let db_pool = crate::db_pool().await;
+
+    sqlx::query_as!(
+        Label,
+        "SELECT id, user_id, name, color_code, created_at, updated_at FROM labels WHERE user_id = $1 ORDER BY name ASC",
+        user.id, // $1
+    )
+    .fetch_all(db_pool)
+    .await
+}
 
 pub async fn insert_label<'a>(user: &User<'_>, mut params: LabelParams) -> ValidatorResult<Label<'a>> {
     params.name = params.name.trim().to_owned();
@@ -36,6 +60,8 @@ pub async fn insert_label<'a>(user: &User<'_>, mut params: LabelParams) -> Valid
     .fetch_one(db_pool)
     .await
     .or_validation_errors()?;
+
+    delete_label_cache(&label).await;
 
     Ok(label)
 }
@@ -84,6 +110,53 @@ mod tests {
 
         assert!(insert_label(&user, params(name.clone())).await.is_ok());
         assert!(insert_label(&user, params(name.to_uppercase())).await.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_labels_without_labels_returns_empty() {
+        let user = insert_test_user(None).await;
+
+        let result = get_labels(&user).await;
+
+        assert!(result.is_ok());
+        assert!(result.unwrap().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn get_labels_returns_current_users_labels_in_name_order() {
+        let user = insert_test_user(None).await;
+        let other_user = insert_test_user(None).await;
+
+        let zebra = insert_label(&user, label_params("zebra")).await.unwrap();
+        let alpha = insert_label(&user, label_params("alpha")).await.unwrap();
+        insert_label(&other_user, label_params("other")).await.unwrap();
+
+        let result = get_labels(&user).await.unwrap();
+
+        assert_eq!(result.len(), 2);
+        assert_eq!(result[0].id, alpha.id);
+        assert_eq!(result[1].id, zebra.id);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn insert_label_invalidates_get_labels_cache() {
+        let user = insert_test_user(None).await;
+
+        assert!(get_labels(&user).await.unwrap().is_empty());
+
+        insert_label(&user, label_params("new label")).await.unwrap();
+
+        let result = get_labels(&user).await.unwrap();
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].name, "new label");
+    }
+
+    fn label_params(name: &str) -> LabelParams {
+        LabelParams {
+            name: name.to_owned(),
+            color_code: ColorCode::try_from("#999").unwrap(),
+        }
     }
 
     #[tokio::test(flavor = "multi_thread")]

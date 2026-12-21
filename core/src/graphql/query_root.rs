@@ -1,7 +1,9 @@
 use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
-use crate::graphql::objects::{FavoriteObject, FileApplicationObject, FileNodeObject, PolarCheckoutSessionObject};
+use crate::graphql::objects::{
+    FavoriteObject, FileApplicationObject, FileNodeObject, LabelObject, PolarCheckoutSessionObject,
+};
 use crate::{INFO, commands};
 
 use super::context::ContextExt;
@@ -28,6 +30,13 @@ impl QueryRoot {
             .into_iter()
             .map(FavoriteObject)
             .collect())
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
+    async fn labels(&self, ctx: &Context<'_>) -> Result<Vec<LabelObject<'_>>> {
+        let user = ctx.user();
+
+        Ok(commands::get_labels(user).await?.into_iter().map(LabelObject).collect())
     }
 
     #[graphql(guard = "UserGuard::default()")]

@@ -46,6 +46,7 @@ pub const CACHE_PREFIX_FILE_NODE_IS_TRASHED: &str = "file_node_is_trashed";
 pub const CACHE_PREFIX_GET_APPLICATION_BY_ID: &str = "get_application_by_id";
 pub const CACHE_PREFIX_GET_FAVORITE_BY_USER_AND_FILE_NODE: &str = "get_favorite_by_user_and_file_node";
 pub const CACHE_PREFIX_GET_FAVORITES: &str = "get_favorites";
+pub const CACHE_PREFIX_GET_LABELS: &str = "get_labels";
 pub const CACHE_PREFIX_GET_FILE_APPLICATION_BY_ID: &str = "get_file_application_by_id";
 pub const CACHE_PREFIX_GET_BLOB_BY_ID: &str = "get_blob_by_id";
 pub const CACHE_PREFIX_GET_FILE_NODES: &str = "get_file_nodes";
