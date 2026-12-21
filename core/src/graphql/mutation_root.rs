@@ -106,6 +106,17 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn create_label(&self, ctx: &Context<'_>, params: LabelParams) -> Result<LabelObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+
+        commands::insert_label(user, params)
+            .await
+            .map(LabelObject)
+            .or_mutation_error(&l10n.text(KEY_TEXT_FAILED_TO_CREATE_LABEL))
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn create_polar_checkout_for_subscription(
         &self,
         ctx: &Context<'_>,

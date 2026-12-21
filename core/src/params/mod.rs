@@ -9,8 +9,8 @@ use validator::{Validate, ValidationError};
 
 use crate::commands;
 use crate::constants::*;
-use crate::enums::BlobFileType;
-use crate::enums::{CountryCode, FileNodeVisibility, LanguageCode};
+use crate::enums::{BlobFileType, CountryCode, FileNodeVisibility, LanguageCode};
+use crate::types::ColorCode;
 
 pub(crate) use polar_params::*;
 
@@ -67,6 +67,16 @@ pub struct FolderParams {
     )]
     pub name: String,
     pub visibility: FileNodeVisibility,
+}
+
+#[derive(async_graphql::InputObject, Validate)]
+pub(crate) struct LabelParams {
+    #[validate(
+        custom(function = "validate_presence"),
+        length(max = 255, message = "Must have at most 255 characters")
+    )]
+    pub name: String,
+    pub color_code: ColorCode,
 }
 
 #[derive(async_graphql::InputObject, Validate)]

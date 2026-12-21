@@ -4,6 +4,7 @@ failed-to-confirm-password-reset = Error al confirmar restablecimiento de contra
 failed-to-create-favorite = Error al crear favorito
 failed-to-create-file-session = Error al crear sesión de archivo
 failed-to-create-folder = Error al crear carpeta
+failed-to-create-label = Error al crear etiqueta
 failed-to-create-polar-checkout-session = Error al crear la sesión de pago de Polar
 failed-to-create-session = Error al crear sesión
 failed-to-create-user = Error al crear usuario

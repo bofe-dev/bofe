@@ -2,7 +2,32 @@ use std::fmt::Display;
 use std::ops::Mul;
 use std::str::FromStr;
 
+use serde::{Deserialize, Serialize};
+
+use crate::constants::REGEX_COLOR_CODE;
 use crate::enums::CurrencyCode;
+
+#[derive(Deserialize, Serialize, sqlx::Type, Clone)]
+#[sqlx(transparent, type_name = "color_code")]
+pub(crate) struct ColorCode(pub String);
+
+impl From<String> for ColorCode {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+
+impl TryFrom<&str> for ColorCode {
+    type Error = &'static str;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        if REGEX_COLOR_CODE.is_match(value) {
+            Ok(Self(value.to_owned()))
+        } else {
+            Err("Color code is invalid")
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct Money(f64, CurrencyCode);

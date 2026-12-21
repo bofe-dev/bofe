@@ -4,6 +4,7 @@ failed-to-confirm-password-reset = Failed to confirm password reset
 failed-to-create-favorite = Failed to create favorite
 failed-to-create-file-session = Failed to create file session
 failed-to-create-folder = Failed to create folder
+failed-to-create-label = Failed to create label
 failed-to-create-polar-checkout-session = Failed to create Polar checkout session
 failed-to-create-session = Failed to create session
 failed-to-create-user = Failed to create user
