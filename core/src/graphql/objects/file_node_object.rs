@@ -7,7 +7,7 @@ use crate::enums::{BlobFileType, BlobKind, FileNodeVisibility};
 use crate::graphql::context::ContextExt;
 use crate::models::FileNode;
 
-use super::{FavoriteObject, UserObject};
+use super::{FavoriteObject, LabelObject, UserObject};
 
 pub struct FileNodeObject<'a>(pub FileNode<'a>);
 
@@ -27,6 +27,10 @@ impl FileNodeObject<'_> {
 
     async fn name(&self) -> &str {
         &self.0.name
+    }
+
+    async fn labels(&self) -> Result<Vec<LabelObject<'_>>> {
+        Ok(self.0.labels().await?.into_iter().map(LabelObject).collect())
     }
 
     async fn name_without_extension(&self) -> Result<&str> {

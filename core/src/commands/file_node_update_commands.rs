@@ -1,13 +1,16 @@
+use itertools::Itertools;
+use uuid::Uuid;
 use validator::{Validate, ValidateRegex, ValidationErrors};
 
+use crate::commands::OrSQLxError;
 use crate::constants::{ERROR_ALREADY_EXISTS, ERROR_IS_INVALID, REGEX_FILE_NAME};
 use crate::enums::FileNodeVisibility;
 use crate::models::{Blob, FileNode};
 use crate::params::UpdateFileNodeParams;
 
 use super::{
-    OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, delete_user_space_cache,
-    file_node_name_exists, get_file_nodes, suggest_file_node_name,
+    OrValidationErrors, ValidatorResult, delete_file_node_cache, delete_user_space_cache, file_node_name_exists,
+    get_file_nodes, suggest_file_node_name, validate_label_ids,
 };
 
 pub async fn update_file_node<'a>(
@@ -17,35 +20,50 @@ pub async fn update_file_node<'a>(
     params.validate()?;
 
     let name = params.name.trim();
+    let label_ids = params.label_ids.as_slice();
 
-    if file_node.name == name && file_node.visibility == params.visibility {
+    if file_node.name == name
+        && file_node.visibility == params.visibility
+        && file_node.label_ids.as_slice() == label_ids
+    {
         return Err(ValidationErrors::new());
     }
 
     let user = file_node.user().await.or_validation_errors()?;
     let parent = file_node.parent().await.or_validation_errors()?;
 
+    let mut validator = ValidationErrors::new();
+
+    if let Err(error) = validate_label_ids(&user, label_ids).await {
+        validator.add("label_ids", error);
+    }
+
     if file_node_name_exists(&user, Some(file_node), parent.as_ref(), name).await {
-        return Err(ValidationErrors::with("name", ERROR_ALREADY_EXISTS.clone()));
+        validator.add("name", ERROR_ALREADY_EXISTS.clone());
     }
 
     if let Some(parent) = parent
         && !parent.visibility.is_allowed_for_child(params.visibility)
     {
-        return Err(ValidationErrors::with("visibility", ERROR_IS_INVALID.clone()));
+        validator.add("visibility", ERROR_IS_INVALID.clone());
+    }
+
+    if !validator.is_empty() {
+        return Err(validator);
     }
 
     let db_pool = crate::db_pool().await;
 
     let updated_file_node = sqlx::query_as!(
         FileNode,
-        r#"UPDATE file_nodes SET name = $2, visibility = $3 WHERE id = $1
+        r#"UPDATE file_nodes SET name = $2, label_ids = $3, visibility = $4 WHERE id = $1
         RETURNING
             id,
             user_id,
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -54,7 +72,8 @@ pub async fn update_file_node<'a>(
             updated_at"#,
         file_node.id,           // $1
         name,                   // $2
-        params.visibility as _, // $3
+        label_ids,              // $3
+        params.visibility as _, // $4
     )
     .fetch_one(db_pool)
     .await
@@ -65,6 +84,48 @@ pub async fn update_file_node<'a>(
     if updated_file_node.visibility != file_node.visibility {
         let _ = update_file_node_children_visibility(&updated_file_node).await;
     }
+
+    Ok(updated_file_node)
+}
+
+pub async fn update_file_node_labels<'a>(file_node: &FileNode<'_>, label_ids: &[Uuid]) -> sqlx::Result<FileNode<'a>> {
+    let label_ids: Vec<Uuid> = label_ids.iter().unique().copied().collect();
+
+    if file_node.label_ids == label_ids {
+        return Err(sqlx::error::Error::InvalidArgument("label_ids".to_owned()));
+    }
+
+    let user = file_node.user().await?;
+
+    validate_label_ids(&user, &label_ids)
+        .await
+        .or_invalid_argument("label_ids")?;
+
+    let db_pool = crate::db_pool().await;
+
+    let updated_file_node = sqlx::query_as!(
+        FileNode,
+        r#"UPDATE file_nodes SET label_ids = $2 WHERE id = $1
+        RETURNING
+            id,
+            user_id,
+            parent_id,
+            blob_id,
+            name,
+            label_ids,
+            visibility AS "visibility!: FileNodeVisibility",
+            is_file,
+            is_folder,
+            trashed_at,
+            created_at,
+            updated_at"#,
+        file_node.id, // $1
+        &label_ids,   // $2
+    )
+    .fetch_one(db_pool)
+    .await?;
+
+    delete_file_node_cache(file_node).await;
 
     Ok(updated_file_node)
 }
@@ -90,6 +151,7 @@ pub async fn update_file_node_name<'a>(file_node: &FileNode<'_>, name: &str) -> 
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -159,6 +221,7 @@ pub async fn update_file_node_parent<'a>(
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -208,6 +271,7 @@ pub async fn update_file_node_visibility<'a>(
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -263,6 +327,7 @@ pub async fn update_file_blob<'a>(file_node: &FileNode<'_>, blob: &Blob<'_>) -> 
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -290,6 +355,7 @@ mod tests {
     use crate::commands::insert_file;
     use crate::test_utils::{
         fake_file_node_visibility, fake_name, insert_test_blob, insert_test_file, insert_test_folder,
+        insert_test_label, insert_test_labels, insert_test_user,
     };
 
     use super::*;
@@ -305,6 +371,7 @@ mod tests {
             UpdateFileNodeParams {
                 name: name.clone(),
                 visibility,
+                label_ids: vec![],
             },
         )
         .await;
@@ -328,6 +395,7 @@ mod tests {
             UpdateFileNodeParams {
                 name: String::new(),
                 visibility,
+                label_ids: vec![],
             },
         )
         .await;
@@ -466,5 +534,69 @@ mod tests {
                 .iter()
                 .any(|f| f.id == file.id)
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_with_label_ids_returns_ok() {
+        let file_node = insert_test_folder(None, None).await;
+        let user = file_node.user().await.unwrap();
+        let label = insert_test_label(Some(&user)).await;
+        let label_ids = vec![label.id];
+
+        let result = update_file_node(
+            &file_node,
+            UpdateFileNodeParams {
+                name: file_node.name.to_string(),
+                label_ids: label_ids.clone(),
+                visibility: file_node.visibility,
+            },
+        )
+        .await;
+
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().label_ids, label_ids);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_with_other_users_label_id_returns_err() {
+        let file_node = insert_test_folder(None, None).await;
+        let other_user = insert_test_user(None).await;
+        let label = insert_test_label(Some(&other_user)).await;
+
+        let result = update_file_node(
+            &file_node,
+            UpdateFileNodeParams {
+                name: file_node.name.to_string(),
+                label_ids: vec![label.id],
+                visibility: file_node.visibility,
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_labels_with_valid_label_ids_returns_ok() {
+        let file_node = insert_test_folder(None, None).await;
+        let user = file_node.user().await.unwrap();
+        let labels = insert_test_labels(Some(&user), 2).await;
+        let label_ids: Vec<Uuid> = labels.iter().map(|label| label.id).collect();
+
+        let result = update_file_node_labels(&file_node, &label_ids).await;
+
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().label_ids, label_ids);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn update_file_node_labels_with_other_users_label_id_returns_err() {
+        let file_node = insert_test_folder(None, None).await;
+        let other_user = insert_test_user(None).await;
+        let label = insert_test_label(Some(&other_user)).await;
+
+        let result = update_file_node_labels(&file_node, &[label.id]).await;
+
+        assert!(result.is_err());
     }
 }

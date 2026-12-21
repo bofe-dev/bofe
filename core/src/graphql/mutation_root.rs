@@ -342,6 +342,28 @@ impl MutationRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn update_file_node_labels(
+        &self,
+        ctx: &Context<'_>,
+        id: Uuid,
+        label_ids: Vec<Uuid>,
+    ) -> Result<FileNodeObject<'_>> {
+        let user = ctx.user();
+        let l10n = ctx.l10n();
+        let error_message = l10n.text(KEY_TEXT_FAILED_TO_UPDATE_FILE_NODE);
+
+        let file_node = commands::get_file_node_by_id(id)
+            .await
+            .and_then(|f| f.with_user(user))
+            .or_mutation_error(&error_message)?;
+
+        commands::update_file_node_labels(&file_node, &label_ids)
+            .await
+            .map(FileNodeObject)
+            .or_mutation_error(&error_message)
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn update_file_node_name(&self, ctx: &Context<'_>, id: Uuid, name: String) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
         let l10n = ctx.l10n();

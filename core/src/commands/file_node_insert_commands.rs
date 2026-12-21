@@ -1,3 +1,4 @@
+use itertools::Itertools;
 use uuid::Uuid;
 use validator::{Validate, ValidateRegex, ValidationErrors};
 
@@ -8,7 +9,7 @@ use crate::params::FolderParams;
 
 use super::{
     OrValidationErrors, ValidationErrorsExt, ValidatorResult, delete_file_node_cache, delete_user_space_cache,
-    get_folder_by_user_and_id, suggest_file_node_name,
+    get_folder_by_user_and_id, suggest_file_node_name, validate_label_ids,
 };
 
 async fn insert_file_node<'a>(
@@ -17,6 +18,7 @@ async fn insert_file_node<'a>(
     blob: Option<&Blob<'_>>,
     name: &str,
     visibility: FileNodeVisibility,
+    label_ids: &[Uuid],
 ) -> ValidatorResult<FileNode<'a>> {
     if let Some(parent) = parent
         && !parent.visibility.is_allowed_for_child(visibility)
@@ -29,16 +31,19 @@ async fn insert_file_node<'a>(
     let parent_id = parent.map(|p| p.id);
     let blob_id = blob.map(|b| b.id);
     let name = suggest_file_node_name(user, parent, name).await;
+    let label_ids: Vec<Uuid> = label_ids.iter().unique().copied().collect();
 
     let file_node = sqlx::query_as!(
         FileNode,
-        r#"INSERT INTO file_nodes (user_id, parent_id, blob_id, name, visibility) VALUES ($1, $2, $3, $4, $5)
+        r#"INSERT INTO file_nodes (user_id, parent_id, blob_id, name, label_ids, visibility)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING
             id,
             user_id,
             parent_id,
             blob_id,
             name,
+            label_ids,
             visibility AS "visibility!: FileNodeVisibility",
             is_file,
             is_folder,
@@ -49,7 +54,8 @@ async fn insert_file_node<'a>(
         parent_id,       // $2
         blob_id,         // $3
         name,            // $4
-        visibility as _, // $5
+        &label_ids,      // $5
+        visibility as _, // $6
     )
     .fetch_one(db_pool)
     .await
@@ -87,23 +93,43 @@ pub async fn insert_file<'a>(
 
     let visibility = parent.as_ref().map(|p| p.visibility).unwrap_or_default();
 
-    insert_file_node(user, parent, Some(blob), name, visibility).await
+    insert_file_node(user, parent, Some(blob), name, visibility, &[]).await
 }
 
 pub async fn insert_folder<'a>(user: &User<'_>, params: FolderParams) -> ValidatorResult<FileNode<'a>> {
     params.validate()?;
 
+    let mut validator = ValidationErrors::new();
+
+    if let Err(error) = validate_label_ids(user, &params.label_ids).await {
+        validator.add("label_ids", error);
+    }
+
     let parent = if let Some(parent_id) = params.parent_id {
-        Some(
-            &get_folder_by_user_and_id(user, parent_id, Some(user))
-                .await
-                .or_validation_errors_with("parent_id", ERROR_IS_INVALID.clone())?,
-        )
+        if let Ok(parent) = get_folder_by_user_and_id(user, parent_id, Some(user)).await {
+            Some(parent)
+        } else {
+            validator.add("parent_id", ERROR_IS_INVALID.clone());
+
+            None
+        }
     } else {
         None
     };
 
-    insert_file_node(user, parent, None, &params.name, params.visibility).await
+    if !validator.is_empty() {
+        return Err(validator);
+    }
+
+    insert_file_node(
+        user,
+        parent.as_ref(),
+        None,
+        &params.name,
+        params.visibility,
+        &params.label_ids,
+    )
+    .await
 }
 
 #[cfg(test)]
@@ -172,6 +198,7 @@ mod tests {
                 parent_id: Some(parent.id),
                 name: name.clone(),
                 visibility: parent.visibility,
+                label_ids: vec![],
             },
         )
         .await;
@@ -198,6 +225,7 @@ mod tests {
                 parent_id: None,
                 name: name.clone(),
                 visibility,
+                label_ids: vec![],
             },
         )
         .await;
@@ -224,6 +252,7 @@ mod tests {
                 parent_id: Some(parent.id),
                 name,
                 visibility: parent.visibility,
+                label_ids: vec![],
             },
         )
         .await;
@@ -260,5 +289,49 @@ mod tests {
 
         assert_eq!(file_nodes.len(), 1);
         assert_eq!(file_nodes[0].id, file.id);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn insert_folder_with_valid_label_ids_returns_ok() {
+        let user = insert_test_user(None).await;
+        let label_ids: Vec<Uuid> = insert_test_labels(Some(&user), 2)
+            .await
+            .into_iter()
+            .map(|label| label.id)
+            .collect();
+
+        let result = insert_folder(
+            &user,
+            FolderParams {
+                parent_id: None,
+                name: fake_name(),
+                label_ids: label_ids.clone(),
+                visibility: fake_file_node_visibility(),
+            },
+        )
+        .await;
+
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().label_ids, label_ids);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn insert_folder_with_other_users_label_id_returns_err() {
+        let user = insert_test_user(None).await;
+        let other_user = insert_test_user(None).await;
+        let label = insert_test_label(Some(&other_user)).await;
+
+        let result = insert_folder(
+            &user,
+            FolderParams {
+                parent_id: None,
+                name: fake_name(),
+                label_ids: vec![label.id],
+                visibility: fake_file_node_visibility(),
+            },
+        )
+        .await;
+
+        assert!(result.is_err());
     }
 }
