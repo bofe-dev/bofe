@@ -33,7 +33,9 @@ pub fn fake_country_code() -> CountryCode {
 }
 
 pub fn fake_email() -> String {
-    FreeEmail().fake_with_rng(&mut rand::rng())
+    let email: String = FreeEmail().fake_with_rng(&mut rand::rng());
+
+    format!("{}{}", commands::random_numeric_string(2), email)
 }
 
 pub fn fake_text_bytes() -> Bytes {
@@ -93,10 +95,11 @@ pub fn fake_password() -> String {
 
 pub fn fake_username() -> String {
     let mut username: String = Username().fake_with_rng(&mut rand::rng());
+    let suffix = commands::random_numeric_string(2);
 
-    username.truncate(16);
+    username.truncate(16 - suffix.len());
 
-    username
+    username + &suffix
 }
 
 pub fn fake_url() -> Url {

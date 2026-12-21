@@ -165,7 +165,7 @@ fn random_string<R: SampleRange<u8>>(length: R) -> String {
         .collect()
 }
 
-fn random_numeric_string(length: u8) -> String {
+pub(crate) fn random_numeric_string(length: u8) -> String {
     let mut rng = rand::rng();
 
     (0..length).map(|_| rng.random_range(0..=9).to_string()).collect()
