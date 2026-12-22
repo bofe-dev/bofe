@@ -3,7 +3,7 @@ resolver = "3"
 members = ["api", "cli", "core", "workers"]
 
 [workspace.package]
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 edition = "2024"
 homepage = "https://about.bofe.app"
 repository = "https://github.com/bofe-dev/bofe"
@@ -26,6 +26,6 @@ tokio = {
     "signal",
   ]
 }
-tracing = "0.1.44"
+tracing = "0.1.45"
 url = { version = "2.5.9", features = ["serde"] }
 uuid = { version = "1.29.3", features = ["serde"] }
