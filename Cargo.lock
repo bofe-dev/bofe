@@ -194,9 +194,9 @@ dependencies = [
 
 [[package]]
 name = "apalis-core"
-version = "1.4.0"
+version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1504a582fd92aa84fc009f4c99e525928d60f644c9f8defe4ad2f4402d78525d"
+checksum = "02220ea78f2082ab7207762bf384c4ff2e0b2bf5468d4bf61d142e5923942e2a"
 dependencies = [
  "futures-channel",
  "futures-core",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-api"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "async-graphql",
@@ -779,7 +779,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-cli"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "bofe-core",
  "clap",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-core"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "apalis",
@@ -841,7 +841,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-workers"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "apalis",
