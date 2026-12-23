@@ -166,9 +166,9 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "apalis"
-version = "1.4.0"
+version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed535be047f355f54bd03fc2f298e4f5e9ea894b5237b4c3fc6208d523018374"
+checksum = "5d761dedb4a6ebd8f78249d583f78d08476d4adc601f5698ebdfe621edff4734"
 dependencies = [
  "apalis-core",
  "futures-util",
@@ -194,9 +194,9 @@ dependencies = [
 
 [[package]]
 name = "apalis-core"
-version = "1.4.0"
+version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1504a582fd92aa84fc009f4c99e525928d60f644c9f8defe4ad2f4402d78525d"
+checksum = "02220ea78f2082ab7207762bf384c4ff2e0b2bf5468d4bf61d142e5923942e2a"
 dependencies = [
  "futures-channel",
  "futures-core",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-api"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "async-graphql",
@@ -779,7 +779,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-cli"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "bofe-core",
  "clap",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-core"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "apalis",
@@ -841,7 +841,7 @@ dependencies = [
 
 [[package]]
 name = "bofe-workers"
-version = "0.0.0-alpha.31"
+version = "0.0.0-alpha.32"
 dependencies = [
  "anyhow",
  "apalis",
@@ -1745,7 +1745,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4254,7 +4254,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4724,7 +4724,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4783,7 +4783,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6490,7 +6490,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
