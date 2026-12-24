@@ -233,9 +233,9 @@ dependencies = [
 
 [[package]]
 name = "apalis-redis"
-version = "1.4.0"
+version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1646ef341be0bb9806fe4226de2cf171334f12e003235471fffd9671287b7224"
+checksum = "fd61a62696fd55e814d9da2fde4c063eebffd73453125d489dad61d3cd512459"
 dependencies = [
  "apalis-codec",
  "apalis-core",
