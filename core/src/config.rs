@@ -52,10 +52,15 @@ pub(crate) struct BillingConfig {
 
 #[derive(Envconfig)]
 pub(crate) struct BlobConfig {
-    #[envconfig(from = "BLOB_MAX_SIZE", default = "100 MiB")]
-    pub max_size: ByteSize,
     #[envconfig(from = "BLOB_DIRECTORIES", default = "./storage/blobs/")]
     directories: String,
+    #[envconfig(
+        from = "BLOB_FONT_MONO_PATH",
+        default = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+    )]
+    pub font_mono_path: PathBuf,
+    #[envconfig(from = "BLOB_MAX_SIZE", default = "100 MiB")]
+    pub max_size: ByteSize,
 }
 
 impl BlobConfig {

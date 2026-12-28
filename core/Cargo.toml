@@ -6,6 +6,7 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
+ab_glyph = "0.2.33"
 anyhow.workspace = true
 apalis.workspace = true
 apalis-redis = "1.4.0"
@@ -48,6 +49,7 @@ fluent-bundle = "0.16.0"
 fluent-templates = "0.15.1"
 futures = "0.3.34"
 image = "0.25.10"
+imageproc = { version = "0.27.0", default-features = false, features = ["text"] }
 itertools = "0.16.0"
 jwt-simple = "0.15.3"
 jxl-image-rs-integration = "0.8.0"
