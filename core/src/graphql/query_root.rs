@@ -1,9 +1,11 @@
+use async_graphql::connection::{Connection, Edge, EmptyFields, query};
 use async_graphql::{Context, Object, Result};
 use uuid::Uuid;
 
 use crate::graphql::objects::{
     FavoriteObject, FileApplicationObject, FileNodeObject, LabelObject, PolarCheckoutSessionObject,
 };
+use crate::pagination::PageParams;
 use crate::{INFO, commands};
 
 use super::context::ContextExt;
@@ -70,6 +72,39 @@ impl QueryRoot {
     }
 
     #[graphql(guard = "UserGuard::default()")]
+    async fn file_nodes_connection(
+        &self,
+        ctx: &Context<'_>,
+        after: Option<String>,
+        first: Option<i32>,
+        parent_id: Option<Uuid>,
+    ) -> Result<Connection<Uuid, FileNodeObject<'_>, EmptyFields, EmptyFields>> {
+        query(after, None, first, None, |after, _before, first, _last| async move {
+            let user = ctx.user();
+
+            let parent = if let Some(id) = parent_id {
+                Some(&commands::get_folder_by_id(id).await?.with_user(user)?)
+            } else {
+                None
+            };
+
+            let cursor_page = commands::paginate_file_nodes(PageParams::new(after, first), user, parent).await?;
+
+            let mut connection = Connection::new(false, cursor_page.has_next_page);
+
+            connection.edges.extend(
+                cursor_page
+                    .nodes
+                    .into_iter()
+                    .map(|file_node| Edge::new(file_node.id, FileNodeObject(file_node))),
+            );
+
+            Ok::<_, async_graphql::Error>(connection)
+        })
+        .await
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
     async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
         let user = ctx.user();
 
@@ -94,6 +129,33 @@ impl QueryRoot {
             .into_iter()
             .map(FileNodeObject)
             .collect())
+    }
+
+    #[graphql(guard = "UserGuard::default()")]
+    async fn search_file_nodes_connection(
+        &self,
+        ctx: &Context<'_>,
+        after: Option<String>,
+        first: Option<i32>,
+        #[graphql(name = "query")] q: String,
+    ) -> Result<Connection<Uuid, FileNodeObject<'_>, EmptyFields, EmptyFields>> {
+        query(after, None, first, None, |after, _before, first, _last| async move {
+            let user = ctx.user();
+
+            let cursor_page = commands::paginate_file_nodes_search(PageParams::new(after, first), user, &q).await?;
+
+            let mut connection = Connection::new(false, cursor_page.has_next_page);
+
+            connection.edges.extend(
+                cursor_page
+                    .nodes
+                    .into_iter()
+                    .map(|file_node| Edge::new(file_node.id, FileNodeObject(file_node))),
+            );
+
+            Ok::<_, async_graphql::Error>(connection)
+        })
+        .await
     }
 
     #[graphql(guard = "UserGuard::default()")]

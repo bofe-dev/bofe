@@ -112,6 +112,14 @@ impl FileNode<'_> {
         Ok(self)
     }
 
+    pub fn with_parent(self, parent: Option<&FileNode<'_>>) -> sqlx::Result<Self> {
+        if self.parent_id != parent.map(|p| p.id) {
+            return Err(sqlx::Error::RowNotFound);
+        }
+
+        Ok(self)
+    }
+
     pub fn with_visibility_to(self, user: Option<&User<'_>>) -> sqlx::Result<Self> {
         if !self.is_visible_to(user) {
             return Err(sqlx::Error::RowNotFound);

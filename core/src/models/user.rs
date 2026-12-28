@@ -123,7 +123,7 @@ impl User<'_> {
         self.polar_subscription_started_at.is_some()
             && self
                 .polar_subscription_ends_at
-                .map_or_else(|| true, |ends_at| ends_at > OffsetDateTime::now_utc())
+                .is_none_or(|ends_at| ends_at > OffsetDateTime::now_utc())
     }
 
     pub async fn polar_subscription_is_cancelable(&self) -> sqlx::Result<bool> {

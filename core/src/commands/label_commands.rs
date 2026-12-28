@@ -116,6 +116,8 @@ pub async fn insert_label<'a>(user: &User<'_>, mut params: LabelParams) -> Valid
 
 #[cfg(test)]
 mod tests {
+    use std::str::FromStr;
+
     use crate::commands::update_file_node;
     use crate::params::{LabelParams, UpdateFileNodeParams};
     use crate::test_utils::*;
@@ -133,7 +135,7 @@ mod tests {
             &user,
             LabelParams {
                 name: name.clone(),
-                color_code: ColorCode::try_from(color_code).unwrap(),
+                color_code: ColorCode::from_str(color_code).unwrap(),
             },
         )
         .await;
@@ -154,7 +156,7 @@ mod tests {
 
         let params = |name| LabelParams {
             name,
-            color_code: ColorCode::try_from("#999").unwrap(),
+            color_code: ColorCode::from_str("#999").unwrap(),
         };
 
         assert!(insert_label(&user, params(name.clone())).await.is_ok());
@@ -253,7 +255,7 @@ mod tests {
     fn label_params(name: &str) -> LabelParams {
         LabelParams {
             name: name.to_owned(),
-            color_code: ColorCode::try_from("#999").unwrap(),
+            color_code: ColorCode::from_str("#999").unwrap(),
         }
     }
 
@@ -265,7 +267,7 @@ mod tests {
             &user,
             LabelParams {
                 name: String::new(),
-                color_code: ColorCode::try_from("#999").unwrap(),
+                color_code: ColorCode::from_str("#999").unwrap(),
             },
         )
         .await;

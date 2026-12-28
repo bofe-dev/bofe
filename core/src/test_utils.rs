@@ -1,4 +1,5 @@
 use std::net::IpAddr;
+use std::str::FromStr;
 
 use bytes::Bytes;
 use fake::faker::internet::en::{FreeEmail, IP, Password, Username};
@@ -196,7 +197,7 @@ pub async fn insert_test_label<'a>(user: Option<&User<'_>>) -> Label<'a> {
         user,
         LabelParams {
             name,
-            color_code: ColorCode::try_from("#999").unwrap(),
+            color_code: ColorCode::from_str("#999").unwrap(),
         },
     )
     .await

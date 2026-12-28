@@ -1,3 +1,4 @@
+use async_graphql::connection::{Connection, Edge, EmptyFields, query};
 use async_graphql::{Context, ID, Object, Result};
 use time::{Date, OffsetDateTime};
 use url::Url;
@@ -9,6 +10,7 @@ use crate::graphql::ByteSizeScalar;
 use crate::graphql::context::ContextExt;
 use crate::graphql::guards::UserGuard;
 use crate::models::User;
+use crate::pagination::PageParams;
 use crate::types::Money;
 
 use super::FileNodeObject;
@@ -162,6 +164,51 @@ impl UserObject<'_> {
                 .map(FileNodeObject)
                 .collect(),
         )
+    }
+
+    async fn file_nodes_connection(
+        &self,
+        ctx: &Context<'_>,
+        after: Option<String>,
+        first: Option<i32>,
+        parent_id: Option<Uuid>,
+        #[graphql(default = false)] skip_private: bool,
+    ) -> Result<Connection<Uuid, FileNodeObject<'_>, EmptyFields, EmptyFields>> {
+        query(after, None, first, None, |after, _before, first, _last| async move {
+            let target_user = ctx.user_opt();
+
+            let parent = if let Some(id) = parent_id {
+                Some(
+                    &commands::get_folder_by_id(id)
+                        .await?
+                        .with_user(&self.0)?
+                        .with_visibility_to(target_user)?,
+                )
+            } else {
+                None
+            };
+
+            let cursor_page = commands::paginate_file_nodes_for_target_user(
+                PageParams::new(after, first),
+                &self.0,
+                parent,
+                target_user,
+                skip_private,
+            )
+            .await?;
+
+            let mut connection = Connection::new(false, cursor_page.has_next_page);
+
+            connection.edges.extend(
+                cursor_page
+                    .nodes
+                    .into_iter()
+                    .map(|file_node| Edge::new(file_node.id, FileNodeObject(file_node))),
+            );
+
+            Ok::<_, async_graphql::Error>(connection)
+        })
+        .await
     }
 
     async fn file_node(&self, ctx: &Context<'_>, id: Uuid) -> Result<FileNodeObject<'_>> {
