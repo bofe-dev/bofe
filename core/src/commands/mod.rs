@@ -12,6 +12,7 @@ use validator::{ValidationError, ValidationErrors};
 
 mod application_commands;
 mod blob_commands;
+mod blob_thumbnail_commands;
 mod confirmation_commands;
 mod favorite_commands;
 mod file_application_commands;
@@ -35,6 +36,7 @@ mod user_subscription_commands;
 
 pub use application_commands::*;
 pub(crate) use blob_commands::*;
+pub(crate) use blob_thumbnail_commands::*;
 pub use confirmation_commands::*;
 pub(crate) use favorite_commands::*;
 pub use file_application_commands::*;
