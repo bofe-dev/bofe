@@ -43,8 +43,8 @@ impl ScalarType for ByteSizeScalar {
 #[Scalar]
 impl ScalarType for ColorCode {
     fn parse(value: Value) -> InputValueResult<Self> {
-        if let Value::String(value) = &value {
-            Ok(ColorCode::try_from(value.as_str())?)
+        if let Value::String(text) = &value {
+            Ok(ColorCode::from_str(text)?)
         } else {
             Err(InputValueError::expected_type(value))
         }
@@ -52,7 +52,7 @@ impl ScalarType for ColorCode {
 
     fn is_valid(value: &Value) -> bool {
         match value {
-            Value::String(text) => ColorCode::try_from(text.as_str()).is_ok(),
+            Value::String(text) => ColorCode::from_str(text).is_ok(),
             _ => false,
         }
     }

@@ -3,15 +3,16 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::config::API_CONFIG;
-use crate::constants::*;
+use crate::constants::{
+    CACHE_PREFIX_FILE_NODE_IS_TRASHED, CACHE_PREFIX_GET_FILE_NODE_BY_ID, CACHE_PREFIX_GET_FILE_NODES,
+};
 use crate::enums::FileNodeVisibility;
 use crate::models::{FileNode, User};
 
-use super::{AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, delete_user_space_cache, redis_cache_store};
-
-fn cache_key_get_file_nodes(user_id: Uuid, parent_id: Option<Uuid>) -> String {
-    format!("{}:{}", user_id, parent_id.map(|id| id.to_string()).unwrap_or_default(),)
-}
+use super::{
+    AsyncRedisCacheExt, FILE_NODE_IS_TRASHED, GET_FILE_NODES, cache_key_get_file_nodes, delete_user_space_cache,
+    get_file_nodes, redis_cache_store,
+};
 
 pub(crate) async fn delete_file_node(file_node: &FileNode<'_>) -> sqlx::Result<bool> {
     let db_pool = crate::db_pool().await;
@@ -88,64 +89,6 @@ pub(crate) async fn file_node_name_exists(
     .fetch_optional(db_pool)
     .await
     .is_ok_and(|record| record.is_some())
-}
-
-#[concurrent_cached(
-    map_error = r##"|_| sqlx::Error::RowNotFound"##,
-    convert = r#"{ cache_key_get_file_nodes(user.id, parent.map(|p| p.id)) }"#,
-    ty = "AsyncRedisCache<String, Vec<FileNode>>",
-    create = r##"{ redis_cache_store(CACHE_PREFIX_GET_FILE_NODES).await }"##
-)]
-pub(crate) async fn get_file_nodes<'a>(
-    user: &User<'_>,
-    parent: Option<&FileNode<'_>>,
-) -> sqlx::Result<Vec<FileNode<'a>>> {
-    if parent.is_some() && parent.map(|p| p.user_id) != Some(user.id) {
-        return Err(sqlx::Error::InvalidArgument("parent".to_owned()));
-    }
-
-    let db_pool = crate::db_pool().await;
-    let parent_id = parent.map(|p| p.id);
-
-    sqlx::query_as!(
-        FileNode,
-        r#"SELECT
-            id,
-            user_id,
-            parent_id,
-            blob_id,
-            name,
-            label_ids,
-            visibility AS "visibility!: FileNodeVisibility",
-            is_file,
-            is_folder,
-            trashed_at,
-            created_at,
-            updated_at
-        FROM file_nodes
-        WHERE trashed_at IS NULL AND user_id = $1 AND (parent_id = $2 OR (parent_id IS NULL AND $2 IS NULL))
-        ORDER BY is_folder DESC, name ASC"#,
-        user.id,   // $1
-        parent_id, // $2
-    )
-    .fetch_all(db_pool)
-    .await
-}
-
-pub(crate) async fn get_file_nodes_for_target_user<'a>(
-    user: &User<'_>,
-    parent: Option<&FileNode<'_>>,
-    target_user: Option<&User<'_>>,
-    skip_private: bool,
-) -> sqlx::Result<Vec<FileNode<'a>>> {
-    Ok(get_file_nodes(user, parent)
-        .await?
-        .into_iter()
-        .filter(|file_node| {
-            file_node.is_visible_to(target_user)
-                && (file_node.visibility != FileNodeVisibility::Private || !skip_private)
-        })
-        .collect())
 }
 
 #[concurrent_cached(
@@ -320,35 +263,6 @@ mod tests {
         let result = delete_file_node(&folder).await;
 
         assert!(result.is_ok());
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn get_file_nodes_with_valid_params_returns_ok() {
-        let parent = insert_test_folder(None, None).await;
-        let user = parent.user().await.unwrap();
-        insert_test_folder(Some(&user), Some(&parent)).await;
-
-        let result = get_file_nodes(&user, Some(&parent)).await;
-
-        assert!(result.is_ok());
-
-        let all_file_nodes = result.unwrap();
-
-        assert_eq!(all_file_nodes.len(), 1);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn get_file_nodes_with_no_parent_returns_ok() {
-        let folder = insert_test_folder(None, None).await;
-        let user = folder.user().await.unwrap();
-
-        let result = get_file_nodes(&user, None).await;
-
-        assert!(result.is_ok());
-
-        let all_file_nodes = result.unwrap();
-
-        assert_eq!(all_file_nodes.len(), 1);
     }
 
     #[tokio::test(flavor = "multi_thread")]

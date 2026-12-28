@@ -1,5 +1,6 @@
 mod config;
 mod constants;
+mod pagination;
 mod types;
 
 #[cfg(test)]

@@ -17,10 +17,10 @@ impl From<String> for ColorCode {
     }
 }
 
-impl TryFrom<&str> for ColorCode {
-    type Error = &'static str;
+impl FromStr for ColorCode {
+    type Err = &'static str;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         if REGEX_COLOR_CODE.is_match(value) {
             Ok(Self(value.to_owned()))
         } else {
